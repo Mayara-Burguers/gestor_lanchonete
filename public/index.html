@@ -239,7 +239,6 @@
   .stat-card small { color: var(--muted); font-size: 12px; font-weight: 500; display: block; margin-bottom: 4px; }
   .stat-card strong { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
 
-  /* Botão estilo WhatsApp: símbolo SVG de microfone + texto "Falar" */
   .wa-mic-btn {
     background: #16a34a;
     color: #fff;
@@ -269,7 +268,6 @@
     margin-bottom: 10px;
   }
 
-  /* Workspace de Importação e Seleção */
   .import-workspace {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(370px, 1fr);
@@ -308,7 +306,6 @@
   }
   .sheet-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
 
-  /* Grade de planilha otimizada para não travar */
   .grid-scroller {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
@@ -358,7 +355,6 @@
     font-weight: 500;
   }
 
-  /* PDF ampliado */
   .pdf-stage {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
@@ -402,7 +398,6 @@
     white-space: nowrap;
   }
 
-  /* Imagem / Recorte visual preciso com seleções persistentes e proporcionais */
   .img-stage-wrap {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
@@ -467,7 +462,6 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   }
 
-  /* Cards de Seleção com cor dinâmica por tipo */
   .sel-card {
     border: 1px solid var(--border);
     border-left: 4px solid var(--sel-color, var(--primary));
@@ -556,7 +550,6 @@
     font-size: 13px;
   }
 
-  /* Modais */
   .modal-backdrop {
     display: none;
     position: fixed;
@@ -675,7 +668,13 @@
       <div class="card" id="painelAiCard">
         <div class="toolbar-row" style="justify-content:space-between;margin-bottom:8px">
           <h3 style="margin:0">Assistente de IA</h3>
-          <button class="btn sm" id="btnClearPainelChat">Limpar conversa</button>
+          <div class="toolbar-row" style="margin:0">
+            <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+              <input type="checkbox" id="chkAutoVozFeminina" checked style="width:auto" /> Voz feminina automática
+            </label>
+            <button type="button" class="btn sm" id="btnPararVoz">Parar voz</button>
+            <button type="button" class="btn sm" id="btnClearPainelChat">Limpar conversa</button>
+          </div>
         </div>
 
         <div class="field-group">
@@ -831,7 +830,6 @@
       </div>
 
       <div class="import-workspace" id="importWorkspace">
-        <!-- VISUALIZADOR DO ARQUIVO -->
         <div class="card viewer-panel" id="viewerPanel">
           <div class="toolbar-row">
             <input type="file" id="docFileInput" accept=".xlsx,.xls,.xlsm,.ods,.csv,.pdf,.png,.jpg,.jpeg,.webp,.txt" style="max-width:340px" />
@@ -843,7 +841,6 @@
             Carregue uma planilha (.xlsx/.csv), PDF (.pdf) ou imagem (.png/.jpg) para iniciar.
           </div>
 
-          <!-- Planilha -->
           <div id="sheetControls" style="display:none">
             <div class="sheet-tabs" id="sheetTabs"></div>
             <div class="toolbar-row">
@@ -853,7 +850,6 @@
             <div class="grid-scroller" id="sheetGridContainer"></div>
           </div>
 
-          <!-- PDF -->
           <div id="pdfControls" style="display:none">
             <div class="toolbar-row">
               <button class="btn sm" id="btnPdfPrev">◀ Pág</button>
@@ -869,7 +865,6 @@
             <div class="pdf-stage" id="pdfStage"></div>
           </div>
 
-          <!-- Imagem -->
           <div id="imgControls" style="display:none">
             <div class="toolbar-row">
               <button class="btn sm" id="btnImgZoomOut">－</button>
@@ -887,7 +882,6 @@
           </div>
         </div>
 
-        <!-- SELEÇÕES SALVAS + OBSERVAÇÕES + CHAT DE SELEÇÕES -->
         <div class="card" id="selectionsRightCard">
           <div class="toolbar-row" style="justify-content:space-between">
             <h3 style="margin:0">Seleções salvas (<span id="selCount">0</span>)</h3>
@@ -928,7 +922,7 @@
   </main>
 </div>
 
-<!-- MODAL: INSUMO (CRIAR / EDITAR) -->
+<!-- MODAIS -->
 <div class="modal-backdrop" id="modalInsumo">
   <div class="modal-box">
     <div class="modal-header">
@@ -969,7 +963,6 @@
   </div>
 </div>
 
-<!-- MODAL: PRODUTO / FICHA TÉCNICA (CRIAR / EDITAR + INSUMOS DO PRODUTO) -->
 <div class="modal-backdrop" id="modalReceita">
   <div class="modal-box">
     <div class="modal-header">
@@ -1015,7 +1008,6 @@
   </div>
 </div>
 
-<!-- MODAL: MOVIMENTO DE CAIXA -->
 <div class="modal-backdrop" id="modalCaixa">
   <div class="modal-box">
     <div class="modal-header">
@@ -1141,12 +1133,8 @@ function applyTheme() {
   document.getElementById('themeLabel').textContent = state.theme === 'dark' ? 'Escuro' : 'Claro';
 }
 
-function openModal(id) {
-  document.getElementById(id)?.classList.add('open');
-}
-function closeModal(id) {
-  document.getElementById(id)?.classList.remove('open');
-}
+function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
 document.querySelectorAll('[data-close-modal]').forEach(btn => {
   btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
 });
@@ -1156,7 +1144,6 @@ document.querySelectorAll('.modal-backdrop').forEach(bd => {
   });
 });
 
-// Drawer mobile
 const sidebarEl = document.getElementById('sidebar');
 const backdropEl = document.getElementById('sidebarBackdrop');
 function toggleDrawer(open) {
@@ -1166,7 +1153,6 @@ function toggleDrawer(open) {
 document.getElementById('btnOpenDrawer').addEventListener('click', () => toggleDrawer(true));
 backdropEl.addEventListener('click', () => toggleDrawer(false));
 
-// Navegação
 document.querySelectorAll('.nav-btn[data-page]').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav-btn[data-page]').forEach(b => b.classList.remove('active'));
@@ -1183,7 +1169,6 @@ document.getElementById('btnToggleTheme').addEventListener('click', () => {
   saveState();
 });
 
-// Backup e CSV
 document.getElementById('btnExportBackup').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -1226,7 +1211,6 @@ document.getElementById('btnCsvCaixa').addEventListener('click', () => {
   ]);
 });
 
-// MODAL INSUMO (NOVO / EDITAR)
 document.getElementById('btnNovoInsumo').addEventListener('click', () => {
   document.getElementById('modalInsumoTitle').textContent = 'Novo insumo';
   document.getElementById('insEditIdx').value = '';
@@ -1277,7 +1261,6 @@ document.getElementById('btnSaveInsumoModal').addEventListener('click', () => {
   saveState();
 });
 
-// MODAL PRODUTO / RECEITA (NOVO / EDITAR + COMPOSIÇÃO DE INSUMOS)
 let recDraftInsumos = [];
 
 function renderRecDraftInsumos() {
@@ -1357,7 +1340,6 @@ document.getElementById('btnSaveReceitaModal').addEventListener('click', () => {
   saveState();
 });
 
-// MODAL CAIXA
 document.getElementById('btnNovoMovCaixa').addEventListener('click', () => {
   document.getElementById('cxTipo').value = 'entrada';
   document.getElementById('cxForma').value = 'pix';
@@ -1462,10 +1444,46 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-/* =========================================================================
-   IMPORTAÇÃO: CONFIRMAÇÃO AO SOLTAR O MOUSE, CORES POR TIPO, OBSERVAÇÕES,
-   CAPTURA VISUAL EM IMAGEM (PARA POSIÇÕES/LEITURA) E PLANILHA ÁGIL
-   ========================================================================= */
+/* --- LEITURA EM VOZ FEMININA MAIS NATURAL (WEB SPEECH API) --- */
+function falarFeminino(texto) {
+  if (!('speechSynthesis' in window) || !texto) return;
+  window.speechSynthesis.cancel();
+
+  const vozes = window.speechSynthesis.getVoices();
+  const vozPt = vozes.filter(v => v.lang.toLowerCase().includes('pt'));
+  const feminina =
+    vozPt.find(v => /francisca|vitória|vitoria|camila|luciana|maria|helena|female/i.test(v.name)) ||
+    vozPt[0] ||
+    null;
+
+  const frases = texto
+    .replace(/\s+/g, ' ')
+    .match(/[^.!?]+[.!?]*|.+$/g) || [texto];
+
+  frases.forEach(trecho => {
+    const fraseLimpa = trecho.trim();
+    if (!fraseLimpa) return;
+
+    const utter = new SpeechSynthesisUtterance(fraseLimpa);
+    utter.lang = 'pt-BR';
+    if (feminina) utter.voice = feminina;
+    utter.rate = 1.03;
+    utter.pitch = 1.08;
+    window.speechSynthesis.speak(utter);
+  });
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => {
+    window.speechSynthesis.getVoices();
+  };
+}
+
+document.getElementById('btnPararVoz').addEventListener('click', () => {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+});
+
+/* --- IMPORTAÇÃO --- */
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
@@ -1586,7 +1604,6 @@ document.getElementById('docFileInput').addEventListener('change', async e => {
   }
 });
 
-/* --- PLANILHA SEM RE-RENDER COMPLETO A CADA CÉLULA --- */
 function colLetter(n) {
   let s = '';
   while (n >= 0) {
@@ -1735,7 +1752,6 @@ function confirmCellSelection() {
   });
 }
 
-/* --- PDF COM AMPLIAÇÃO E CONFIRMAÇÃO AO SOLTAR --- */
 document.getElementById('btnPdfPrev').addEventListener('click', async () => {
   if (!docState.pdfDoc || docState.pdfPageNum <= 1) return;
   docState.pdfPageNum--;
@@ -1884,7 +1900,6 @@ async function confirmPdfSelection() {
   });
 }
 
-/* --- IMAGEM: SELEÇÕES VISÍVEIS, ESCALA PROPORCIONAL NO ZOOM E CORES POR TIPO --- */
 function applyImgZoom() {
   const imgEl = document.getElementById('imgPreviewEl');
   const stageEl = document.getElementById('imgStage');
@@ -2044,7 +2059,6 @@ function confirmImgSelection() {
   });
 }
 
-// Confirmação automática ao soltar o mouse
 window.addEventListener('mouseup', async () => {
   if (docState.isDraggingCell) {
     docState.isDraggingCell = false;
@@ -2060,7 +2074,6 @@ window.addEventListener('mouseup', async () => {
   }
 });
 
-/* --- GERENCIAMENTO DE SELEÇÕES, CORES DINÂMICAS, OBSERVAÇÕES E VÍNCULOS --- */
 function addSelectionItem(item) {
   const num = docState.selections.length + 1;
   const newId = 'sel-' + Date.now() + '-' + num;
@@ -2176,7 +2189,6 @@ function renderSelections() {
   }).join('');
 }
 
-/* --- CHAT DO PAINEL (MICROFONE ESTILO WHATSAPP + CÂMERA/ARQUIVO) --- */
 function appendChatTo(logId, role, text) {
   const el = document.createElement('div');
   el.className = 'msg ' + role;
@@ -2196,6 +2208,15 @@ function renderQuestionsTo(boxId, perguntas) {
       <button class="btn sm" onclick="document.getElementById('${boxId}').innerHTML=''">Ocultar</button>
     </div>
   `;
+}
+
+async function parseJsonSafe(response) {
+  const rawText = await response.text();
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    throw new Error(`Resposta não-JSON (HTTP ${response.status}): ${rawText.slice(0, 140)}`);
+  }
 }
 
 let recordedAudioFile = null;
@@ -2325,7 +2346,8 @@ document.getElementById('btnTranscribeNow').addEventListener('click', async () =
     fd.append('audio', recordedAudioFile);
     fd.append('transcrever_apenas', '1');
     const r = await fetch('/api/ia/interpretar', { method: 'POST', body: fd });
-    const d = await r.json();
+    const d = await parseJsonSafe(r);
+    if (!r.ok) throw new Error(d.erro || 'Erro ao transcrever');
     if (d.transcricao || d.resposta) {
       const cur = document.getElementById('aiInstructionInput').value;
       document.getElementById('aiInstructionInput').value = (cur ? cur + ' ' : '') + (d.transcricao || d.resposta);
@@ -2335,7 +2357,6 @@ document.getElementById('btnTranscribeNow').addEventListener('click', async () =
   }
 });
 
-// Câmera ou arquivo
 document.getElementById('btnChooseMedia').addEventListener('click', () => {
   const camBtn = document.getElementById('btnOpenCameraModal');
   const fileBtn = document.getElementById('btnPickFileModal');
@@ -2388,6 +2409,7 @@ document.getElementById('btnSnapCameraPhoto').addEventListener('click', () => {
 document.getElementById('btnClearPainelChat').addEventListener('click', () => {
   document.getElementById('painelChatLog').innerHTML = '';
   document.getElementById('painelQuestionsContainer').innerHTML = '';
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 });
 
 document.getElementById('btnRunPainelAi').addEventListener('click', async () => {
@@ -2412,16 +2434,25 @@ document.getElementById('btnRunPainelAi').addEventListener('click', async () => 
     fd.append('arquivo', capturedMediaFile);
   }
 
-  const resumoUser = [instrucao, recordedAudioFile ? `[Áudio (${modeRadio === 'transcribe' ? 'transcrever' : 'direto'})]` : '', capturedMediaFile ? `[${capturedMediaFile.name}]` : ''].filter(Boolean).join(' • ');
+  const resumoUser = [
+    instrucao,
+    recordedAudioFile ? `[Áudio (${modeRadio === 'transcribe' ? 'transcrever' : 'direto'})]` : '',
+    capturedMediaFile ? `[${capturedMediaFile.name}]` : '',
+  ].filter(Boolean).join(' • ');
   appendChatTo('painelChatLog', 'user', resumoUser);
 
   try {
     const r = await fetch('/api/ia/interpretar', { method: 'POST', body: fd });
-    const d = await r.json();
+    const d = await parseJsonSafe(r);
     if (!r.ok) throw new Error(d.erro || 'Erro na requisição');
-    appendChatTo('painelChatLog', 'bot', d.resposta || '(Sem resposta)');
+    const respostaTexto = d.resposta || '(Sem resposta)';
+    appendChatTo('painelChatLog', 'bot', respostaTexto);
     renderQuestionsTo('painelQuestionsContainer', d.perguntas || []);
     if (Array.isArray(d.acoes) && d.acoes.length) aplicarAcoes(d.acoes);
+
+    if (document.getElementById('chkAutoVozFeminina')?.checked && d.resposta) {
+      falarFeminino(d.resposta);
+    }
 
     inputEl.value = '';
     recordedAudioFile = null;
@@ -2436,7 +2467,6 @@ document.getElementById('btnRunPainelAi').addEventListener('click', async () => 
   }
 });
 
-/* --- ENVIO DAS SELEÇÕES COM IMAGEM VISUAL + POSIÇÕES + OBSERVAÇÕES + CHAT --- */
 document.getElementById('btnClearSelChat').addEventListener('click', () => {
   document.getElementById('selChatLog').innerHTML = '';
   document.getElementById('selQuestionsContainer').innerHTML = '';
@@ -2497,7 +2527,7 @@ document.getElementById('btnSendSelectionsAi').addEventListener('click', async (
 
   try {
     const r = await fetch('/api/ia/interpretar', { method: 'POST', body: fd });
-    const d = await r.json();
+    const d = await parseJsonSafe(r);
     if (!r.ok) throw new Error(d.erro || 'Erro na requisição');
     appendChatTo('selChatLog', 'bot', d.resposta || '(Sem resposta)');
     renderQuestionsTo('selQuestionsContainer', d.perguntas || []);
@@ -2545,47 +2575,12 @@ document.getElementById('btnSyncBrendi').addEventListener('click', async () => {
   out.textContent = 'Sincronizando...';
   try {
     const r = await fetch('/api/externa/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-    const d = await r.json();
+    const d = await parseJsonSafe(r);
     out.textContent = JSON.stringify(d, null, 2);
   } catch (err) {
     out.textContent = 'Erro: ' + err.message;
   }
 });
-
-/* --- LEITURA EM VOZ FEMININA MAIS NATURAL (WEB SPEECH API) --- */
-function falarFeminino(texto) {
-  if (!('speechSynthesis' in window) || !texto) return;
-  window.speechSynthesis.cancel();
-
-  const vozes = window.speechSynthesis.getVoices();
-  const vozPt = vozes.filter(v => v.lang.toLowerCase().includes('pt'));
-  const feminina =
-    vozPt.find(v => /francisca|vitória|vitoria|camila|luciana|maria|helena|female/i.test(v.name)) ||
-    vozPt[0] ||
-    null;
-
-  const frases = texto
-    .replace(/\s+/g, ' ')
-    .match(/[^.!?]+[.!?]*|.+$/g) || [texto];
-
-  frases.forEach(trecho => {
-    const fraseLimpa = trecho.trim();
-    if (!fraseLimpa) return;
-
-    const utter = new SpeechSynthesisUtterance(fraseLimpa);
-    utter.lang = 'pt-BR';
-    if (feminina) utter.voice = feminina;
-    utter.rate = 1.03;
-    utter.pitch = 1.08;
-    window.speechSynthesis.speak(utter);
-  });
-}
-
-if ('speechSynthesis' in window) {
-  window.speechSynthesis.onvoiceschanged = () => {
-    window.speechSynthesis.getVoices();
-  };
-}
 
 populateTypeSelects();
 applyTheme();
