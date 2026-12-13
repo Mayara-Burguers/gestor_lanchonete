@@ -1,6 +1,3 @@
 {
-  "version": 2,
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/server.js" }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json"
 }
