@@ -1917,7 +1917,6 @@ function renderImgOverlay() {
   const activeTipo = document.getElementById('newImgSelType')?.value || 'Insumos';
   const activeCor = getTypeColor(activeTipo);
 
-  // 1) Renderiza todas as seleções salvas da imagem atual, escaladas proporcionalmente ao zoom
   const imgSelections = docState.selections.filter(
     s => s.posicao && typeof s.posicao.x === 'number' && !s.posicao.page && s.arquivoNome === docState.fileName
   );
@@ -1949,7 +1948,6 @@ function renderImgOverlay() {
     stage.appendChild(box);
   }
 
-  // 2) Renderiza o retângulo em arrasto atual usando a cor do tipo selecionado
   if (!docState.imgDragStart || !docState.imgDragEnd) {
     document.getElementById('imgDragInfo').textContent = 'Arraste e solte sobre a imagem para confirmar.';
     return;
@@ -2012,7 +2010,6 @@ function confirmImgSelection() {
   const rawX2 = Math.max(docState.imgDragStart.x, docState.imgDragEnd.x);
   const rawY2 = Math.max(docState.imgDragStart.y, docState.imgDragEnd.y);
 
-  // Ignora clique simples sem arrasto real
   if (Math.hypot(rawX2 - rawX1, rawY2 - rawY1) < 6) {
     docState.imgDragStart = null;
     docState.imgDragEnd = null;
@@ -2554,6 +2551,41 @@ document.getElementById('btnSyncBrendi').addEventListener('click', async () => {
     out.textContent = 'Erro: ' + err.message;
   }
 });
+
+/* --- LEITURA EM VOZ FEMININA MAIS NATURAL (WEB SPEECH API) --- */
+function falarFeminino(texto) {
+  if (!('speechSynthesis' in window) || !texto) return;
+  window.speechSynthesis.cancel();
+
+  const vozes = window.speechSynthesis.getVoices();
+  const vozPt = vozes.filter(v => v.lang.toLowerCase().includes('pt'));
+  const feminina =
+    vozPt.find(v => /francisca|vitória|vitoria|camila|luciana|maria|helena|female/i.test(v.name)) ||
+    vozPt[0] ||
+    null;
+
+  const frases = texto
+    .replace(/\s+/g, ' ')
+    .match(/[^.!?]+[.!?]*|.+$/g) || [texto];
+
+  frases.forEach(trecho => {
+    const fraseLimpa = trecho.trim();
+    if (!fraseLimpa) return;
+
+    const utter = new SpeechSynthesisUtterance(fraseLimpa);
+    utter.lang = 'pt-BR';
+    if (feminina) utter.voice = feminina;
+    utter.rate = 1.03;
+    utter.pitch = 1.08;
+    window.speechSynthesis.speak(utter);
+  });
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => {
+    window.speechSynthesis.getVoices();
+  };
+}
 
 populateTypeSelects();
 applyTheme();
