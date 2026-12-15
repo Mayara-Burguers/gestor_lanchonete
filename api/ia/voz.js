@@ -12,7 +12,6 @@ export default async function handler(req, res) {
 
     const voice = process.env.TTS_FEMALE_VOICE || 'pt-BR-FranciscaNeural';
 
-    // Usa serviço TTS público compatível com vozes neurais femininas em pt-BR
     const endpoints = [
       `https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(voice)}&text=${encodeURIComponent(texto)}`,
       `https://api.streamelements.com/kappa/v2/speech?voice=pt-BR-ThalitaNeural&text=${encodeURIComponent(texto)}`,
