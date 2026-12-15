@@ -113,6 +113,8 @@
               <span id="mediaStatusLabel" style="font-size:12px;color:var(--muted);align-self:center"></span>
             </div>
 
+            <div class="wa-preview-strip" id="waPreviewStrip"></div>
+
             <input type="file" id="aiImageFileInput" accept="image/*" style="display:none" />
             <input type="file" id="aiMediaFileInput" accept=".pdf,.xlsx,.xls,.csv,.txt,image/*,audio/*" style="display:none" />
 
@@ -144,15 +146,6 @@
                 </svg>
               </button>
             </div>
-          </div>
-
-          <div id="cameraCaptureBox" style="display:none;margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)">
-            <video id="aiCameraVideo" autoplay playsinline style="width:100%;max-height:260px;border-radius:var(--radius-sm);background:#000"></video>
-            <div class="toolbar-row" style="margin-top:8px;margin-bottom:0">
-              <button type="button" class="btn sm primary" id="btnSnapCameraPhoto">Capturar foto</button>
-              <button type="button" class="btn sm" id="btnCloseCamera">Fechar câmera</button>
-            </div>
-            <canvas id="aiCameraCanvas" style="display:none"></canvas>
           </div>
 
           <div id="painelQuestionsContainer"></div>
@@ -495,6 +488,63 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- ==================== TELA CHEIA: CÂMERA & CONFIRMAÇÃO DE FOTO ==================== -->
+  <div class="full-camera-overlay" id="fullCameraOverlay">
+    <div class="full-camera-top">
+      <button type="button" class="btn sm" id="btnFullCamClose" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.25)">✕ Fechar</button>
+      <strong id="fullCamTitle" style="font-size:14px">Câmera</strong>
+      <button type="button" class="btn sm" id="btnFullCamSwitch" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.25)">⟳ Virar</button>
+    </div>
+
+    <div class="full-camera-stage">
+      <video id="fullCamVideo" autoplay playsinline></video>
+      <img id="fullCamPreviewImg" alt="Prévia da foto capturada" style="display:none" />
+      <canvas id="fullCamCanvas" style="display:none"></canvas>
+    </div>
+
+    <div class="full-camera-bottom" id="fullCamLiveControls">
+      <button type="button" class="shutter-btn" id="btnFullCamSnap" title="Tirar foto"></button>
+    </div>
+
+    <div class="full-camera-bottom" id="fullCamConfirmControls" style="display:none">
+      <button type="button" class="btn" id="btnFullCamRetake" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.28);padding:10px 18px">Tirar novamente</button>
+      <button type="button" class="btn primary" id="btnFullCamConfirm" style="padding:10px 22px">✓ Usar foto</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDITAR IMAGEM / ANEXO ==================== -->
+  <div class="modal-backdrop" id="modalEditMedia">
+    <div class="modal-box" style="max-width:580px">
+      <div class="modal-header">
+        <h3>Editar Foto / Anexo</h3>
+        <button type="button" class="btn sm" data-close-modal="modalEditMedia">✕</button>
+      </div>
+
+      <div id="editMediaCropWrap" style="display:none;margin-bottom:12px">
+        <div class="toolbar-row" style="margin-bottom:8px">
+          <button type="button" class="btn sm" id="btnEditRotateLeft">↺ Girar -90°</button>
+          <button type="button" class="btn sm" id="btnEditRotateRight">↻ Girar +90°</button>
+          <button type="button" class="btn sm" id="btnEditResetCrop">Resetar recorte</button>
+          <span style="font-size:11.5px;color:var(--muted)">Arraste sobre a foto para recortar</span>
+        </div>
+        <div id="editCropStage" style="position:relative;display:inline-block;max-width:100%;border:1px solid var(--border-strong);border-radius:var(--radius-sm);overflow:hidden;cursor:crosshair;user-select:none;background:#000">
+          <img id="editCropImg" alt="Editor de imagem" style="display:block;max-width:100%;max-height:320px;width:auto;height:auto;-webkit-user-drag:none" />
+          <div id="editCropBox" style="display:none;position:absolute;border:2px dashed #14b8a6;background:rgba(20,184,166,0.22);pointer-events:none"></div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Observação / descrição para a IA</label>
+        <input type="text" id="editMediaCaption" placeholder="Ex.: Conferir nota fiscal, atualizar preço desse item..." />
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="modalEditMedia">Cancelar</button>
+        <button type="button" class="btn primary" id="btnSaveMediaEdit">Salvar edição</button>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== MODAL DETALHADO: INSUMO ==================== -->
@@ -2519,24 +2569,80 @@
       }
     }
 
-    /* ---------- COMPOSER ESTILO WHATSAPP (BOTÃO +, MICROFONE -> SETA ↑, PAUSA, LIXEIRA) ---------- */
+    /* ---------- COMPOSER, CÂMERA TELA CHEIA, CONFIRMAÇÃO E MINIATURA COM X E EDITAR ---------- */
     const aiInstructionInput = document.getElementById('aiInstructionInput');
     const btnWaAction = document.getElementById('btnWaAction');
     const waIconMic = document.getElementById('waIconMic');
     const waIconSend = document.getElementById('waIconSend');
     const waRecStrip = document.getElementById('waRecStrip');
+    const waPreviewStrip = document.getElementById('waPreviewStrip');
 
     let capturedMediaFile = null;
+    let capturedMediaUrl = null;
+    let capturedMediaCaption = '';
     let mediaRecorderRef = null;
     let audioChunksRef = [];
     let recSeconds = 0;
     let recTimerInterval = null;
     let cameraStreamRef = null;
+    let cameraFacingMode = 'environment';
+    let pendingPhotoBlob = null;
+    let pendingPhotoUrl = null;
     let isRecordingActive = false;
+
+    function limparAnexoAtual() {
+      capturedMediaFile = null;
+      capturedMediaCaption = '';
+      if (capturedMediaUrl && capturedMediaUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(capturedMediaUrl);
+      }
+      capturedMediaUrl = null;
+      document.getElementById('aiImageFileInput').value = '';
+      document.getElementById('aiMediaFileInput').value = '';
+      renderMediaPreviewStrip();
+      syncComposerActionIcon();
+    }
+
+    window.removerAnexoAtual = limparAnexoAtual;
+
+    function renderMediaPreviewStrip() {
+      if (!capturedMediaFile) {
+        waPreviewStrip.classList.remove('active');
+        waPreviewStrip.innerHTML = '';
+        document.getElementById('mediaStatusLabel').textContent = '';
+        return;
+      }
+
+      const isImage = capturedMediaFile.type.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(capturedMediaFile.name);
+      if (isImage && !capturedMediaUrl) {
+        capturedMediaUrl = URL.createObjectURL(capturedMediaFile);
+      }
+
+      document.getElementById('mediaStatusLabel').textContent = capturedMediaFile.name;
+      waPreviewStrip.classList.add('active');
+      waPreviewStrip.innerHTML = `
+        <div class="wa-thumb-card" title="${esc(capturedMediaFile.name)}">
+          ${isImage
+            ? `<img src="${capturedMediaUrl}" alt="Prévia do anexo" />`
+            : `<div class="wa-thumb-file">${esc(capturedMediaFile.name)}</div>`}
+          <div class="wa-thumb-actions">
+            <button type="button" class="wa-thumb-btn" title="Editar" onclick="abrirEditorAnexo()">✎</button>
+            <button type="button" class="wa-thumb-btn" title="Remover" onclick="removerAnexoAtual()">✕</button>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-2);min-width:0;flex:1">
+          <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(capturedMediaFile.name)}</div>
+          ${capturedMediaCaption
+            ? `<div style="color:var(--primary);font-size:11.5px;margin-top:2px">Obs.: ${esc(capturedMediaCaption)}</div>`
+            : `<div style="color:var(--muted);font-size:11.5px;margin-top:2px">Pronto para enviar com a mensagem</div>`}
+        </div>
+      `;
+    }
 
     function syncComposerActionIcon() {
       const temTexto = aiInstructionInput.value.trim().length > 0;
-      const mostrarSeta = isRecordingActive || temTexto;
+      const temAnexo = Boolean(capturedMediaFile);
+      const mostrarSeta = isRecordingActive || temTexto || temAnexo;
 
       waIconMic.style.display = mostrarSeta ? 'none' : 'block';
       waIconSend.style.display = mostrarSeta ? 'block' : 'none';
@@ -2546,7 +2652,7 @@
         aiInstructionInput.style.display = 'none';
         waRecStrip.classList.add('active');
       } else {
-        btnWaAction.title = temTexto ? 'Enviar comando' : 'Falar';
+        btnWaAction.title = mostrarSeta ? 'Enviar' : 'Falar';
         aiInstructionInput.style.display = 'block';
         waRecStrip.classList.remove('active');
       }
@@ -2674,25 +2780,23 @@
         audioFileAtual = await pararEObterArquivoAudio();
       }
 
-      const instrucao = aiInstructionInput.value.trim();
+      const instrucaoDigitada = aiInstructionInput.value.trim();
+      const instrucaoCompleta = [instrucaoDigitada, capturedMediaCaption.trim()].filter(Boolean).join('\n');
       const mediaFileAtual = capturedMediaFile;
 
-      if (!instrucao && !audioFileAtual && !mediaFileAtual) return;
+      if (!instrucaoCompleta && !audioFileAtual && !mediaFileAtual) return;
 
-      if (instrucao) {
+      if (instrucaoDigitada) {
         aiInstructionInput.value = '';
         aiInstructionInput.style.height = 'auto';
       }
       if (mediaFileAtual) {
-        capturedMediaFile = null;
-        document.getElementById('mediaStatusLabel').textContent = '';
-        document.getElementById('aiImageFileInput').value = '';
-        document.getElementById('aiMediaFileInput').value = '';
+        limparAnexoAtual();
       }
       syncComposerActionIcon();
 
       const fd = new FormData();
-      fd.append('texto', instrucao);
+      fd.append('texto', instrucaoCompleta);
       fd.append('contexto', JSON.stringify({
         insumos: state.insumos.map(i => `${i.nome}|${i.un}|${i.saldo}|${i.custo}`),
         produtos: state.receitas.map(r => `${r.nome}|R$${r.preco}`),
@@ -2708,7 +2812,7 @@
       }
 
       const resumoUser = [
-        instrucao,
+        instrucaoCompleta,
         audioFileAtual ? (transcreverAudioParaTexto ? '[Áudio • Transcrever p/ texto]' : '[Áudio enviado]') : '',
         mediaFileAtual ? `[${mediaFileAtual.name}]` : '',
       ].filter(Boolean).join(' • ');
@@ -2749,47 +2853,284 @@
 
     function handleAttachedMedia(file) {
       if (!file) return;
+      if (capturedMediaUrl && capturedMediaUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(capturedMediaUrl);
+      }
       capturedMediaFile = file;
-      document.getElementById('mediaStatusLabel').textContent = `Anexo: ${file.name}`;
+      capturedMediaCaption = '';
+      capturedMediaUrl = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(file.name)
+        ? URL.createObjectURL(file)
+        : null;
+      document.getElementById('waAttachMenu').classList.remove('open');
+      renderMediaPreviewStrip();
       syncComposerActionIcon();
     }
 
     document.getElementById('aiImageFileInput').addEventListener('change', e => handleAttachedMedia(e.target.files?.[0]));
     document.getElementById('aiMediaFileInput').addEventListener('change', e => handleAttachedMedia(e.target.files?.[0]));
 
-    async function stopCameraStream() {
+    /* ---------- CÂMERA TELA CHEIA COM CONFIRMAÇÃO ---------- */
+    const fullCameraOverlay = document.getElementById('fullCameraOverlay');
+    const fullCamVideo = document.getElementById('fullCamVideo');
+    const fullCamPreviewImg = document.getElementById('fullCamPreviewImg');
+    const fullCamCanvas = document.getElementById('fullCamCanvas');
+    const fullCamLiveControls = document.getElementById('fullCamLiveControls');
+    const fullCamConfirmControls = document.getElementById('fullCamConfirmControls');
+    const fullCamTitle = document.getElementById('fullCamTitle');
+
+    function limparFotoPendente() {
+      pendingPhotoBlob = null;
+      if (pendingPhotoUrl && pendingPhotoUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(pendingPhotoUrl);
+      }
+      pendingPhotoUrl = null;
+      fullCamPreviewImg.style.display = 'none';
+      fullCamPreviewImg.removeAttribute('src');
+    }
+
+    async function iniciarStreamCamera(facing = cameraFacingMode) {
       if (cameraStreamRef) {
         cameraStreamRef.getTracks().forEach(t => t.stop());
         cameraStreamRef = null;
       }
-      document.getElementById('cameraCaptureBox').style.display = 'none';
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false,
+      });
+      cameraStreamRef = stream;
+      fullCamVideo.srcObject = stream;
+      fullCamVideo.style.display = 'block';
+    }
+
+    function fecharCameraCompleta() {
+      if (cameraStreamRef) {
+        cameraStreamRef.getTracks().forEach(t => t.stop());
+        cameraStreamRef = null;
+      }
+      fullCamVideo.srcObject = null;
+      limparFotoPendente();
+      fullCamLiveControls.style.display = 'flex';
+      fullCamConfirmControls.style.display = 'none';
+      fullCamTitle.textContent = 'Câmera';
+      fullCameraOverlay.classList.remove('open');
     }
 
     document.getElementById('btnWaOpenCamera').addEventListener('click', async () => {
       try {
-        cameraStreamRef = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-        document.getElementById('aiCameraVideo').srcObject = cameraStreamRef;
-        document.getElementById('cameraCaptureBox').style.display = 'block';
+        document.getElementById('waAttachMenu').classList.remove('open');
+        limparFotoPendente();
+        fullCamLiveControls.style.display = 'flex';
+        fullCamConfirmControls.style.display = 'none';
+        fullCamTitle.textContent = 'Câmera';
+        fullCameraOverlay.classList.add('open');
+        await iniciarStreamCamera(cameraFacingMode);
       } catch (err) {
+        fecharCameraCompleta();
         alert('Não foi possível abrir a câmera: ' + err.message);
       }
     });
 
-    document.getElementById('btnCloseCamera').addEventListener('click', stopCameraStream);
+    document.getElementById('btnFullCamClose').addEventListener('click', fecharCameraCompleta);
 
-    document.getElementById('btnSnapCameraPhoto').addEventListener('click', () => {
-      const video = document.getElementById('aiCameraVideo');
-      const canvas = document.getElementById('aiCameraCanvas');
-      if (!video.videoWidth || !video.videoHeight) return;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      canvas.getContext('2d').drawImage(video, 0, 0);
-      canvas.toBlob(blob => {
+    document.getElementById('btnFullCamSwitch').addEventListener('click', async () => {
+      cameraFacingMode = cameraFacingMode === 'environment' ? 'user' : 'environment';
+      limparFotoPendente();
+      fullCamLiveControls.style.display = 'flex';
+      fullCamConfirmControls.style.display = 'none';
+      fullCamTitle.textContent = 'Câmera';
+      try {
+        await iniciarStreamCamera(cameraFacingMode);
+      } catch (err) {
+        alert('Não foi possível alternar a câmera: ' + err.message);
+      }
+    });
+
+    document.getElementById('btnFullCamSnap').addEventListener('click', () => {
+      if (!fullCamVideo.videoWidth || !fullCamVideo.videoHeight) return;
+      fullCamCanvas.width = fullCamVideo.videoWidth;
+      fullCamCanvas.height = fullCamVideo.videoHeight;
+      fullCamCanvas.getContext('2d').drawImage(fullCamVideo, 0, 0);
+
+      fullCamCanvas.toBlob(blob => {
         if (!blob) return;
-        const foto = new File([blob], `camera-${Date.now()}.jpg`, { type: 'image/jpeg' });
-        handleAttachedMedia(foto);
-        stopCameraStream();
+        limparFotoPendente();
+        pendingPhotoBlob = blob;
+        pendingPhotoUrl = URL.createObjectURL(blob);
+        fullCamPreviewImg.src = pendingPhotoUrl;
+        fullCamPreviewImg.style.display = 'block';
+        fullCamVideo.style.display = 'none';
+        fullCamLiveControls.style.display = 'none';
+        fullCamConfirmControls.style.display = 'flex';
+        fullCamTitle.textContent = 'Confirmar foto';
       }, 'image/jpeg', 0.92);
+    });
+
+    document.getElementById('btnFullCamRetake').addEventListener('click', () => {
+      limparFotoPendente();
+      fullCamVideo.style.display = 'block';
+      fullCamLiveControls.style.display = 'flex';
+      fullCamConfirmControls.style.display = 'none';
+      fullCamTitle.textContent = 'Câmera';
+    });
+
+    document.getElementById('btnFullCamConfirm').addEventListener('click', () => {
+      if (!pendingPhotoBlob) return;
+      const fotoFile = new File([pendingPhotoBlob], `camera-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      handleAttachedMedia(fotoFile);
+      fecharCameraCompleta();
+    });
+
+    /* ---------- EDITOR DO ANEXO (BOTÃO LÁPIS ✎) ---------- */
+    const editCropStage = document.getElementById('editCropStage');
+    const editCropImg = document.getElementById('editCropImg');
+    const editCropBox = document.getElementById('editCropBox');
+    let editRotation = 0;
+    let editDragStart = null;
+    let editDragEnd = null;
+    let isDraggingEditCrop = false;
+
+    function resetEditCropRect() {
+      editDragStart = null;
+      editDragEnd = null;
+      editCropBox.style.display = 'none';
+    }
+
+    function updateEditCropBox() {
+      if (!editDragStart || !editDragEnd) {
+        editCropBox.style.display = 'none';
+        return;
+      }
+      const x1 = Math.min(editDragStart.x, editDragEnd.x);
+      const y1 = Math.min(editDragStart.y, editDragEnd.y);
+      const w = Math.abs(editDragEnd.x - editDragStart.x);
+      const h = Math.abs(editDragEnd.y - editDragStart.y);
+      if (w < 6 || h < 6) {
+        editCropBox.style.display = 'none';
+        return;
+      }
+      editCropBox.style.display = 'block';
+      editCropBox.style.left = x1 + 'px';
+      editCropBox.style.top = y1 + 'px';
+      editCropBox.style.width = w + 'px';
+      editCropBox.style.height = h + 'px';
+    }
+
+    editCropStage.addEventListener('mousedown', e => {
+      if (e.button !== 0 || !capturedMediaFile) return;
+      const r = editCropStage.getBoundingClientRect();
+      const pt = {
+        x: Math.max(0, Math.min(r.width, e.clientX - r.left)),
+        y: Math.max(0, Math.min(r.height, e.clientY - r.top)),
+      };
+      isDraggingEditCrop = true;
+      editDragStart = pt;
+      editDragEnd = pt;
+      updateEditCropBox();
+    });
+
+    editCropStage.addEventListener('mousemove', e => {
+      if (!isDraggingEditCrop) return;
+      const r = editCropStage.getBoundingClientRect();
+      editDragEnd = {
+        x: Math.max(0, Math.min(r.width, e.clientX - r.left)),
+        y: Math.max(0, Math.min(r.height, e.clientY - r.top)),
+      };
+      updateEditCropBox();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isDraggingEditCrop) {
+        isDraggingEditCrop = false;
+        updateEditCropBox();
+      }
+    });
+
+    function aplicarRotacaoNaImagem(deg) {
+      if (!editCropImg.src) return;
+      const tempCanvas = document.createElement('canvas');
+      const rad = (deg * Math.PI) / 180;
+      const w = editCropImg.naturalWidth;
+      const h = editCropImg.naturalHeight;
+      if (Math.abs(deg) % 180 === 90) {
+        tempCanvas.width = h;
+        tempCanvas.height = w;
+      } else {
+        tempCanvas.width = w;
+        tempCanvas.height = h;
+      }
+      const ctx = tempCanvas.getContext('2d');
+      ctx.translate(tempCanvas.width / 2, tempCanvas.height / 2);
+      ctx.rotate(rad);
+      ctx.drawImage(editCropImg, -w / 2, -h / 2);
+      editCropImg.src = tempCanvas.toDataURL('image/jpeg', 0.92);
+      resetEditCropRect();
+    }
+
+    document.getElementById('btnEditRotateLeft').addEventListener('click', () => aplicarRotacaoNaImagem(-90));
+    document.getElementById('btnEditRotateRight').addEventListener('click', () => aplicarRotacaoNaImagem(90));
+    document.getElementById('btnEditResetCrop').addEventListener('click', () => {
+      if (capturedMediaUrl) editCropImg.src = capturedMediaUrl;
+      resetEditCropRect();
+    });
+
+    window.abrirEditorAnexo = () => {
+      if (!capturedMediaFile) return;
+      const isImage = capturedMediaFile.type.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(capturedMediaFile.name);
+      const cropWrap = document.getElementById('editMediaCropWrap');
+      document.getElementById('editMediaCaption').value = capturedMediaCaption || '';
+      resetEditCropRect();
+
+      if (isImage && capturedMediaUrl) {
+        cropWrap.style.display = 'block';
+        editCropImg.src = capturedMediaUrl;
+      } else {
+        cropWrap.style.display = 'none';
+      }
+      openModal('modalEditMedia');
+    };
+
+    document.getElementById('btnSaveMediaEdit').addEventListener('click', async () => {
+      if (!capturedMediaFile) return;
+      capturedMediaCaption = document.getElementById('editMediaCaption').value.trim();
+
+      const isImage = capturedMediaFile.type.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(capturedMediaFile.name);
+      if (isImage && editCropImg.complete && editCropImg.naturalWidth > 0) {
+        const imgRect = editCropImg.getBoundingClientRect();
+        const scaleX = editCropImg.naturalWidth / Math.max(1, imgRect.width);
+        const scaleY = editCropImg.naturalHeight / Math.max(1, imgRect.height);
+
+        let sx = 0, sy = 0, sw = editCropImg.naturalWidth, sh = editCropImg.naturalHeight;
+        if (editDragStart && editDragEnd) {
+          const x1 = Math.min(editDragStart.x, editDragEnd.x);
+          const y1 = Math.min(editDragStart.y, editDragEnd.y);
+          const w = Math.abs(editDragEnd.x - editDragStart.x);
+          const h = Math.abs(editDragEnd.y - editDragStart.y);
+          if (w >= 8 && h >= 8) {
+            sx = Math.max(0, Math.round(x1 * scaleX));
+            sy = Math.max(0, Math.round(y1 * scaleY));
+            sw = Math.min(editCropImg.naturalWidth - sx, Math.max(8, Math.round(w * scaleX)));
+            sh = Math.min(editCropImg.naturalHeight - sy, Math.max(8, Math.round(h * scaleY)));
+          }
+        }
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = sw;
+        outCanvas.height = sh;
+        outCanvas.getContext('2d').drawImage(editCropImg, sx, sy, sw, sh, 0, 0, sw, sh);
+
+        const blob = await new Promise(res => outCanvas.toBlob(res, 'image/jpeg', 0.92));
+        if (blob) {
+          const updatedFile = new File([blob], capturedMediaFile.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' });
+          if (capturedMediaUrl && capturedMediaUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(capturedMediaUrl);
+          }
+          capturedMediaFile = updatedFile;
+          capturedMediaUrl = URL.createObjectURL(updatedFile);
+        }
+      }
+
+      renderMediaPreviewStrip();
+      closeModal('modalEditMedia');
     });
 
     document.getElementById('btnClearPainelChat').addEventListener('click', () => {
