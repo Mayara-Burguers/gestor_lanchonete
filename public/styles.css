@@ -1163,3 +1163,132 @@ table.cell-grid td.data-cell.in-drag {
   .sel-meta-grid, .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
   .recipes-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- WHATSAPP-LIKE COMPOSER & VOICE ---------- */
+.wa-composer-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wa-attach-menu {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-sm);
+}
+
+.wa-attach-menu.open {
+  display: flex;
+}
+
+.wa-composer-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  padding: 6px 8px;
+}
+
+.wa-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 700;
+  transition: all 0.14s ease;
+}
+
+.wa-icon-btn:hover {
+  background: var(--surface-3);
+}
+
+.wa-icon-btn.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: rgba(185, 28, 28, 0.35);
+}
+
+.wa-icon-btn.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.wa-composer-input {
+  flex: 1;
+  min-height: 36px;
+  max-height: 120px;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 7px 6px !important;
+  resize: none;
+  line-height: 1.35;
+}
+
+.wa-rec-strip {
+  display: none;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.wa-rec-strip.active {
+  display: flex;
+}
+
+.wa-rec-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #dc2626;
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.wa-send-mic-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.28);
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.wa-send-mic-btn:hover {
+  background: var(--primary-hover);
+  transform: scale(1.03);
+}
+
+.wa-send-mic-btn.recording {
+  background: #0f766e;
+}
+
