@@ -14,7 +14,7 @@
       <div class="brand-mark" style="width:28px;height:28px;font-size:13px">G</div>
       <span>Gestor Operacional</span>
     </div>
-    <button class="btn sm" id="btnOpenDrawer">☰ Menu</button>
+    <button type="button" class="btn sm" id="btnOpenDrawer">☰ Menu</button>
   </div>
   <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
@@ -29,41 +29,41 @@
       </div>
 
       <div class="nav-group-label">Operação Diária</div>
-      <button class="nav-btn active" data-page="painel">
+      <button type="button" class="nav-btn active" data-page="painel">
         <span>Painel Geral</span>
       </button>
-      <button class="nav-btn" data-page="estoque">
+      <button type="button" class="nav-btn" data-page="estoque">
         <span>Insumos &amp; Estoque</span>
         <span class="nav-badge" id="navFaltaBadge" style="display:none">0</span>
       </button>
-      <button class="nav-btn" data-page="receitas">
+      <button type="button" class="nav-btn" data-page="receitas">
         <span>Produtos &amp; Fichas</span>
       </button>
-      <button class="nav-btn" data-page="compras">
+      <button type="button" class="nav-btn" data-page="compras">
         <span>Lista de Compras</span>
       </button>
-      <button class="nav-btn" data-page="caixa">
+      <button type="button" class="nav-btn" data-page="caixa">
         <span>Movimento de Caixa</span>
       </button>
 
       <div class="nav-group-label">Automação &amp; Dados</div>
-      <button class="nav-btn" data-page="importar">
+      <button type="button" class="nav-btn" data-page="importar">
         <span>Importar Arquivo (IA)</span>
       </button>
-      <button class="nav-btn" data-page="brendi">
+      <button type="button" class="nav-btn" data-page="brendi">
         <span>Integração Brendi</span>
       </button>
 
       <div class="sidebar-sep"></div>
       <div class="nav-group-label">Exportação &amp; Backup</div>
-      <button class="nav-btn" id="btnExportBackup">Exportar backup (.json)</button>
-      <button class="nav-btn" id="btnCsvEstoque">Planilha de estoque (.csv)</button>
-      <button class="nav-btn" id="btnCsvCaixa">Planilha de caixa (.csv)</button>
-      <button class="nav-btn" id="btnImportBackup">Restaurar backup</button>
+      <button type="button" class="nav-btn" id="btnExportBackup">Exportar backup (.json)</button>
+      <button type="button" class="nav-btn" id="btnCsvEstoque">Planilha de estoque (.csv)</button>
+      <button type="button" class="nav-btn" id="btnCsvCaixa">Planilha de caixa (.csv)</button>
+      <button type="button" class="nav-btn" id="btnImportBackup">Restaurar backup</button>
       <input type="file" id="backupFileInput" accept=".json" style="display:none" />
 
       <div class="sidebar-sep"></div>
-      <button class="nav-btn" id="btnToggleTheme">
+      <button type="button" class="nav-btn" id="btnToggleTheme">
         <span>Aparência</span>
         <span class="badge neutral" id="themeLabel">Claro</span>
       </button>
@@ -78,8 +78,8 @@
             <p class="page-sub">Visão consolidada do estoque disponível, itens em falta, fichas técnicas e fluxo de caixa.</p>
           </div>
           <div class="header-actions">
-            <button class="btn sm" onclick="irParaPagina('estoque')">+ Cadastrar Insumo</button>
-            <button class="btn sm primary" onclick="irParaPagina('caixa')">+ Lançar Caixa</button>
+            <button type="button" class="btn sm" onclick="irParaPagina('estoque')">+ Cadastrar Insumo</button>
+            <button type="button" class="btn sm primary" onclick="irParaPagina('caixa')">+ Lançar Caixa</button>
           </div>
         </div>
 
@@ -99,11 +99,9 @@
               <span style="font-size:12px;color:var(--muted)">Comande entradas, saídas, vendas ou tire dúvidas por texto, áudio ou foto.</span>
             </div>
             <div class="toolbar-row" style="margin:0">
-              <label style="font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer">
-                <input type="checkbox" id="chkAutoVozFeminina" checked /> Voz feminina automática
-              </label>
-              <button type="button" class="btn sm" id="btnPararVoz">Parar voz</button>
+              <button type="button" class="btn sm" id="btnToggleTranscreverAudio" aria-pressed="false">Transcrever áudio p/ texto: OFF</button>
               <button type="button" class="btn sm" id="btnClearPainelChat">Limpar conversa</button>
+              <button type="button" class="btn sm" id="btnDesativarVoz" aria-pressed="false">Voz ativa</button>
             </div>
           </div>
 
@@ -133,15 +131,11 @@
             <button type="button" class="btn primary" id="btnRunPainelAi" style="margin-left:auto">Enviar comando</button>
           </div>
 
+          <!-- Gravador estilo WhatsApp: ouvir na prévia, cancelar ou enviar em clique único e limpar após enviar -->
           <div id="waAudioPreviewBox" class="wa-audio-bar" style="display:none">
             <audio id="waAudioPlayer" controls style="height:32px;max-width:260px"></audio>
-            <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer">
-              <input type="radio" name="audioSendMode" value="audio" checked /> Enviar áudio direto
-            </label>
-            <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer">
-              <input type="radio" name="audioSendMode" value="transcribe" /> Transcrever para texto
-            </label>
-            <button type="button" class="btn sm" id="btnTranscribeNow">Transcrever agora</button>
+            <button type="button" class="btn sm danger" id="btnWaCancelPreview">Cancelar</button>
+            <button type="button" class="btn sm primary" id="btnWaSendAudioNow">Enviar áudio</button>
           </div>
 
           <div id="cameraCaptureBox" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)">
@@ -166,12 +160,11 @@
             <p class="page-sub">Gerencie insumos disponíveis no topo e controle itens em falta na seção inferior.</p>
           </div>
           <div class="header-actions">
-            <button class="btn" id="btnNovoInsumoFalta">+ Cadastrar item em falta</button>
-            <button class="btn primary" id="btnNovoInsumo">+ Novo insumo</button>
+            <button type="button" class="btn" id="btnNovoInsumoFalta">+ Cadastrar item em falta</button>
+            <button type="button" class="btn primary" id="btnNovoInsumo">+ Novo insumo</button>
           </div>
         </div>
 
-        <!-- Barra de pesquisa + filtro de categoria -->
         <div class="search-toolbar">
           <div class="search-input-wrap">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -180,10 +173,9 @@
           <select id="filterInsumoCat" style="width:auto;min-width:180px">
             <option value="">Todas as categorias</option>
           </select>
-          <button class="btn sm" id="btnEditarSelecaoInsumos" disabled>Editar seleção (<span id="countSelInsumos">0</span>)</button>
+          <button type="button" class="btn sm" id="btnEditarSelecaoInsumos" disabled>Editar seleção (<span id="countSelInsumos">0</span>)</button>
         </div>
 
-        <!-- BLOCO SUPERIOR: INSUMOS DISPONÍVEIS -->
         <div class="card" style="margin-bottom:20px">
           <div class="section-header-bar">
             <h3 class="section-title">
@@ -212,14 +204,13 @@
           </div>
         </div>
 
-        <!-- BLOCO INFERIOR: INSUMOS EM FALTA -->
         <div class="card" style="border-left:4px solid var(--danger)">
           <div class="section-header-bar">
             <h3 class="section-title">
               Insumos em Falta (Saldo Zerado / Reposição Imediata)
               <span class="count-pill danger" id="badgeCountFalta">0</span>
             </h3>
-            <button class="btn sm" id="btnNovoInsumoFaltaInline">+ Adicionar item em falta</button>
+            <button type="button" class="btn sm" id="btnNovoInsumoFaltaInline">+ Adicionar item em falta</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -241,15 +232,14 @@
           </div>
         </div>
 
-        <!-- Barra flutuante de Edição em Lote para Insumos -->
         <div class="batch-bar" id="batchBarInsumos">
           <div>
             <strong id="batchInsumosLabel">0 insumo(s) selecionado(s)</strong>
             <span style="font-size:12px;opacity:0.85;margin-left:8px">Aumente ou diminua saldo, custo ou estoque mínimo de uma só vez.</span>
           </div>
           <div class="header-actions">
-            <button class="btn sm" id="btnLimparSelInsumos">Desmarcar</button>
-            <button class="btn sm primary" id="btnAbrirModalLoteInsumos">Editar seleção</button>
+            <button type="button" class="btn sm" id="btnLimparSelInsumos">Desmarcar</button>
+            <button type="button" class="btn sm primary" id="btnAbrirModalLoteInsumos">Editar seleção</button>
           </div>
         </div>
       </section>
@@ -262,12 +252,11 @@
             <p class="page-sub">Composição detalhada, custo de produção, margem de lucro e rendimento.</p>
           </div>
           <div class="header-actions">
-            <button class="btn" id="btnEditarSelecaoProdutos" disabled>Editar seleção (<span id="countSelProdutos">0</span>)</button>
-            <button class="btn primary" id="btnNovaReceita">+ Novo produto / ficha</button>
+            <button type="button" class="btn" id="btnEditarSelecaoProdutos" disabled>Editar seleção (<span id="countSelProdutos">0</span>)</button>
+            <button type="button" class="btn primary" id="btnNovaReceita">+ Novo produto / ficha</button>
           </div>
         </div>
 
-        <!-- Barra de pesquisa de produtos -->
         <div class="search-toolbar">
           <div class="search-input-wrap">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -283,15 +272,14 @@
 
         <div class="recipes-grid" id="listaReceitas"></div>
 
-        <!-- Barra flutuante de Edição em Lote para Produtos -->
         <div class="batch-bar" id="batchBarProdutos">
           <div>
             <strong id="batchProdutosLabel">0 produto(s) selecionado(s)</strong>
             <span style="font-size:12px;opacity:0.85;margin-left:8px">Reajuste preços de venda ou estoque pronto em lote.</span>
           </div>
           <div class="header-actions">
-            <button class="btn sm" id="btnLimparSelProdutos">Desmarcar</button>
-            <button class="btn sm primary" id="btnAbrirModalLoteProdutos">Editar seleção</button>
+            <button type="button" class="btn sm" id="btnLimparSelProdutos">Desmarcar</button>
+            <button type="button" class="btn sm primary" id="btnAbrirModalLoteProdutos">Editar seleção</button>
           </div>
         </div>
       </section>
@@ -331,14 +319,13 @@
             <p class="page-sub">Controle detalhado de entradas, saídas, sangrias, suprimentos e fechamentos.</p>
           </div>
           <div class="header-actions">
-            <button class="btn" id="btnEditarSelecaoCaixa" disabled>Editar seleção (<span id="countSelCaixa">0</span>)</button>
-            <button class="btn primary" id="btnNovoMovCaixa">+ Lançar movimento</button>
+            <button type="button" class="btn" id="btnEditarSelecaoCaixa" disabled>Editar seleção (<span id="countSelCaixa">0</span>)</button>
+            <button type="button" class="btn primary" id="btnNovoMovCaixa">+ Lançar movimento</button>
           </div>
         </div>
 
         <div class="stats-grid" id="caixaStats"></div>
 
-        <!-- Barra de pesquisa de movimento de caixa -->
         <div class="search-toolbar">
           <div class="search-input-wrap">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -385,15 +372,14 @@
           </div>
         </div>
 
-        <!-- Barra flutuante de Edição em Lote para Caixa -->
         <div class="batch-bar" id="batchBarCaixa">
           <div>
             <strong id="batchCaixaLabel">0 lançamento(s) selecionado(s)</strong>
             <span style="font-size:12px;opacity:0.85;margin-left:8px">Aumente ou diminua os valores selecionados.</span>
           </div>
           <div class="header-actions">
-            <button class="btn sm" id="btnLimparSelCaixa">Desmarcar</button>
-            <button class="btn sm primary" id="btnAbrirModalLoteCaixa">Editar seleção</button>
+            <button type="button" class="btn sm" id="btnLimparSelCaixa">Desmarcar</button>
+            <button type="button" class="btn sm primary" id="btnAbrirModalLoteCaixa">Editar seleção</button>
           </div>
         </div>
       </section>
@@ -406,7 +392,7 @@
             <p class="page-sub">Arraste e solte sobre planilhas, PDFs ou imagens para vincular dados e enviar à IA.</p>
           </div>
           <div class="toolbar-row" style="margin:0">
-            <button class="btn" id="btnExpandWorkspace">Expandir área de trabalho</button>
+            <button type="button" class="btn" id="btnExpandWorkspace">Expandir área de trabalho</button>
           </div>
         </div>
 
@@ -414,8 +400,8 @@
           <div class="card viewer-panel" id="viewerPanel">
             <div class="toolbar-row">
               <input type="file" id="docFileInput" accept=".xlsx,.xls,.xlsm,.ods,.csv,.pdf,.png,.jpg,.jpeg,.webp,.txt" style="max-width:340px" />
-              <button class="btn sm" id="btnFullscreenViewer">Tela cheia no arquivo</button>
-              <button class="btn sm" id="btnClearCurrentDrag">Limpar marcação</button>
+              <button type="button" class="btn sm" id="btnFullscreenViewer">Tela cheia no arquivo</button>
+              <button type="button" class="btn sm" id="btnClearCurrentDrag">Limpar marcação</button>
             </div>
 
             <div id="docStatus" style="font-size:12.5px;color:var(--muted);margin-bottom:10px">
@@ -433,13 +419,13 @@
 
             <div id="pdfControls" style="display:none">
               <div class="toolbar-row">
-                <button class="btn sm" id="btnPdfPrev">◀ Pág</button>
+                <button type="button" class="btn sm" id="btnPdfPrev">◀ Pág</button>
                 <span id="pdfPageInfo" style="font-size:12.5px;font-weight:700">Página 1 / 1</span>
-                <button class="btn sm" id="btnPdfNext">Pág ▶</button>
-                <button class="btn sm" id="btnPdfZoomOut">－</button>
+                <button type="button" class="btn sm" id="btnPdfNext">Pág ▶</button>
+                <button type="button" class="btn sm" id="btnPdfZoomOut">－</button>
                 <span id="pdfZoomInfo" style="font-size:12px;font-weight:700">150%</span>
-                <button class="btn sm" id="btnPdfZoomIn">＋</button>
-                <button class="btn sm" id="btnPdfZoomFit">200%</button>
+                <button type="button" class="btn sm" id="btnPdfZoomIn">＋</button>
+                <button type="button" class="btn sm" id="btnPdfZoomFit">200%</button>
                 <select id="newPdfSelType" style="width:auto;min-width:180px"></select>
                 <span style="font-size:12px;color:var(--muted)">Solte o mouse para confirmar.</span>
               </div>
@@ -448,10 +434,10 @@
 
             <div id="imgControls" style="display:none">
               <div class="toolbar-row">
-                <button class="btn sm" id="btnImgZoomOut">－</button>
+                <button type="button" class="btn sm" id="btnImgZoomOut">－</button>
                 <span id="imgZoomInfo" style="font-size:12px;font-weight:700">100%</span>
-                <button class="btn sm" id="btnImgZoomIn">＋</button>
-                <button class="btn sm" id="btnImgZoomReset">100%</button>
+                <button type="button" class="btn sm" id="btnImgZoomIn">＋</button>
+                <button type="button" class="btn sm" id="btnImgZoomReset">100%</button>
                 <select id="newImgSelType" style="width:auto;min-width:195px"></select>
                 <span id="imgDragInfo" style="font-size:12px;color:var(--muted)">Arraste e solte sobre a imagem para confirmar.</span>
               </div>
@@ -466,7 +452,7 @@
           <div class="card" id="selectionsRightCard">
             <div class="toolbar-row" style="justify-content:space-between">
               <h3 style="margin:0">Seleções salvas (<span id="selCount">0</span>)</h3>
-              <button class="btn sm danger" id="btnClearAllSelections">Limpar todas</button>
+              <button type="button" class="btn sm danger" id="btnClearAllSelections">Limpar todas</button>
             </div>
 
             <div id="selectionsList"></div>
@@ -496,7 +482,7 @@
           </div>
         </div>
         <div class="card">
-          <button class="btn primary" id="btnSyncBrendi">Sincronizar pedidos agora</button>
+          <button type="button" class="btn primary" id="btnSyncBrendi">Sincronizar pedidos agora</button>
           <pre id="brendiResult" style="margin-top:12px;font-size:12px;background:var(--surface-2);padding:12px;border-radius:var(--radius-sm);overflow:auto"></pre>
         </div>
       </section>
@@ -830,19 +816,19 @@
   <script>
     const STORAGE_KEY = 'estoque_caixa_estado_v5';
     const SELECTION_TYPES = [
-      { nome: 'Insumos', cor: '#c2410c' },
-      { nome: 'Custo unitário', cor: '#1d4ed8' },
-      { nome: 'Preço pago', cor: '#7c3aed' },
-      { nome: 'Unidade de uso', cor: '#0891b2' },
-      { nome: 'Unidade de compra', cor: '#4f46e5' },
-      { nome: 'Quantidade / Embalagem', cor: '#d97706' },
-      { nome: 'Produto / Preço', cor: '#db2777' },
-      { nome: 'Movimento de caixa', cor: '#047857' },
+      { nome: 'Insumos', cor: '#0f766e' },
+      { nome: 'Custo unitário', cor: '#1e40af' },
+      { nome: 'Preço pago', cor: '#4338ca' },
+      { nome: 'Unidade de uso', cor: '#0284c7' },
+      { nome: 'Unidade de compra', cor: '#334155' },
+      { nome: 'Quantidade / Embalagem', cor: '#15803d' },
+      { nome: 'Produto / Preço', cor: '#0d9488' },
+      { nome: 'Movimento de caixa', cor: '#166534' },
       { nome: 'Outro', cor: '#64748b' },
     ];
 
     function getTypeColor(tipo) {
-      return (SELECTION_TYPES.find(t => t.nome === tipo) || { cor: '#c2410c' }).cor;
+      return (SELECTION_TYPES.find(t => t.nome === tipo) || { cor: '#0f766e' }).cor;
     }
 
     function populateTypeSelects() {
@@ -988,21 +974,18 @@
     const selectedCaixaIds = new Set();
 
     function updateBatchBars() {
-      // Insumos
       const cIns = selectedInsumoIds.size;
       document.getElementById('countSelInsumos').textContent = cIns;
       document.getElementById('btnEditarSelecaoInsumos').disabled = cIns === 0;
       document.getElementById('batchInsumosLabel').textContent = `${cIns} insumo(s) selecionado(s)`;
       document.getElementById('batchBarInsumos').classList.toggle('visible', cIns > 0);
 
-      // Produtos
       const cProd = selectedProdutoIds.size;
       document.getElementById('countSelProdutos').textContent = cProd;
       document.getElementById('btnEditarSelecaoProdutos').disabled = cProd === 0;
       document.getElementById('batchProdutosLabel').textContent = `${cProd} produto(s) selecionado(s)`;
       document.getElementById('batchBarProdutos').classList.toggle('visible', cProd > 0);
 
-      // Caixa
       const cCx = selectedCaixaIds.size;
       document.getElementById('countSelCaixa').textContent = cCx;
       document.getElementById('btnEditarSelecaoCaixa').disabled = cCx === 0;
@@ -1536,7 +1519,6 @@
       const q = (document.getElementById('searchInsumos').value || '').toLowerCase().trim();
       const catFilter = document.getElementById('filterInsumoCat').value;
 
-      // Atualiza select de categorias dinamicamente
       const catSel = document.getElementById('filterInsumoCat');
       const cats = [...new Set(state.insumos.map(i => i.categoria).filter(Boolean))].sort();
       const curCat = catSel.value;
@@ -1556,7 +1538,6 @@
       document.getElementById('badgeCountDisponiveis').textContent = disponiveis.length;
       document.getElementById('badgeCountFalta').textContent = emFalta.length;
 
-      // Tabela Superior: Disponíveis
       document.getElementById('tabelaEstoqueDisponivel').innerHTML = disponiveis.length
         ? disponiveis.map(i => {
             const checked = selectedInsumoIds.has(i.id);
@@ -1589,15 +1570,14 @@
                   ${i.local ? `<small style="color:var(--muted)">Local: ${esc(i.local)}</small>` : ''}
                 </td>
                 <td style="white-space:nowrap">
-                  <button class="btn xs" onclick="editarInsumoById('${i.id}')">Editar</button>
-                  <button class="btn xs danger" onclick="excluirInsumoById('${i.id}')">Excluir</button>
+                  <button type="button" class="btn xs" onclick="editarInsumoById('${i.id}')">Editar</button>
+                  <button type="button" class="btn xs danger" onclick="excluirInsumoById('${i.id}')">Excluir</button>
                 </td>
               </tr>
             `;
           }).join('')
         : '<tr><td colspan="9" style="color:var(--muted);text-align:center;padding:18px">Nenhum insumo disponível encontrado para este filtro.</td></tr>';
 
-      // Tabela Inferior: Em Falta
       document.getElementById('tabelaEstoqueFalta').innerHTML = emFalta.length
         ? emFalta.map(i => {
             const checked = selectedInsumoIds.has(i.id);
@@ -1613,7 +1593,7 @@
                 </td>
                 <td><span class="badge danger">Em falta (0)</span></td>
                 <td>
-                  <button class="btn xs emerald" onclick="ajustarSaldoRapido('${i.id}', ${Math.max(1, Number(i.minimo || 1))})">+ Repor (${Math.max(1, Number(i.minimo || 1))})</button>
+                  <button type="button" class="btn xs emerald" onclick="ajustarSaldoRapido('${i.id}', ${Math.max(1, Number(i.minimo || 1))})">+ Repor (${Math.max(1, Number(i.minimo || 1))})</button>
                 </td>
                 <td>${esc(i.un)}</td>
                 <td class="mono">R$ ${Number(i.custo || 0).toFixed(2)}</td>
@@ -1623,15 +1603,14 @@
                   ${i.obs ? `<small style="color:var(--muted)">${esc(i.obs)}</small>` : ''}
                 </td>
                 <td style="white-space:nowrap">
-                  <button class="btn xs" onclick="editarInsumoById('${i.id}')">Editar</button>
-                  <button class="btn xs danger" onclick="excluirInsumoById('${i.id}')">Excluir</button>
+                  <button type="button" class="btn xs" onclick="editarInsumoById('${i.id}')">Editar</button>
+                  <button type="button" class="btn xs danger" onclick="excluirInsumoById('${i.id}')">Excluir</button>
                 </td>
               </tr>
             `;
           }).join('')
         : '<tr><td colspan="9" style="color:var(--muted);text-align:center;padding:18px">Nenhum insumo em falta no momento.</td></tr>';
 
-      // Select all checkboxes
       const chkDisp = document.getElementById('chkAllDisponiveis');
       chkDisp.checked = disponiveis.length > 0 && disponiveis.every(i => selectedInsumoIds.has(i.id));
       chkDisp.onchange = e => {
@@ -1717,8 +1696,8 @@
                 </div>
 
                 <div style="display:flex;justify-content:flex-end;gap:6px;padding-top:8px;border-top:1px solid var(--border)">
-                  <button class="btn xs" onclick="editarReceitaById('${r.id}')">Editar ficha</button>
-                  <button class="btn xs danger" onclick="excluirReceitaById('${r.id}')">Excluir</button>
+                  <button type="button" class="btn xs" onclick="editarReceitaById('${r.id}')">Editar ficha</button>
+                  <button type="button" class="btn xs danger" onclick="excluirReceitaById('${r.id}')">Excluir</button>
                 </div>
               </div>
             `;
@@ -1782,8 +1761,8 @@
                   ${isSaida ? '−' : '+'} R$ ${Number(m.valor || 0).toFixed(2)}
                 </td>
                 <td style="white-space:nowrap">
-                  <button class="btn xs" onclick="editarCaixaById('${m.id}')">Editar</button>
-                  <button class="btn xs danger" onclick="excluirCaixaById('${m.id}')">Excluir</button>
+                  <button type="button" class="btn xs" onclick="editarCaixaById('${m.id}')">Editar</button>
+                  <button type="button" class="btn xs danger" onclick="excluirCaixaById('${m.id}')">Excluir</button>
                 </td>
               </tr>
             `;
@@ -1854,13 +1833,45 @@
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    /* ---------- LEITURA EM VOZ FEMININA ---------- */
-    function falarFeminino(texto) {
-      if (!('speechSynthesis' in window) || !texto) return;
+    /* ---------- CONTROLE DE VOZ (DESATIVAR VOZ) & TRANSCRIÇÃO ---------- */
+    let vozDesativada = false;
+    let transcreverAudioParaTexto = false;
+
+    const btnDesativarVoz = document.getElementById('btnDesativarVoz');
+    const btnToggleTranscreverAudio = document.getElementById('btnToggleTranscreverAudio');
+
+    function syncVoiceAndTranscribeButtons() {
+      btnDesativarVoz.setAttribute('aria-pressed', String(vozDesativada));
+      btnDesativarVoz.classList.toggle('muted-toggle', vozDesativada);
+      btnDesativarVoz.textContent = vozDesativada ? 'Voz desativada' : 'Desativar voz';
+
+      if (vozDesativada && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+
+      btnToggleTranscreverAudio.setAttribute('aria-pressed', String(transcreverAudioParaTexto));
+      btnToggleTranscreverAudio.classList.toggle('active-toggle', transcreverAudioParaTexto);
+      btnToggleTranscreverAudio.textContent = transcreverAudioParaTexto
+        ? 'Transcrever áudio p/ texto: ON'
+        : 'Transcrever áudio p/ texto: OFF';
+    }
+
+    btnDesativarVoz.addEventListener('click', () => {
+      vozDesativada = !vozDesativada;
+      syncVoiceAndTranscribeButtons();
+    });
+
+    btnToggleTranscreverAudio.addEventListener('click', () => {
+      transcreverAudioParaTexto = !transcreverAudioParaTexto;
+      syncVoiceAndTranscribeButtons();
+    });
+
+    function falarRespostaSePermitido(texto) {
+      if (vozDesativada || !('speechSynthesis' in window) || !texto) return;
       window.speechSynthesis.cancel();
       const vozes = window.speechSynthesis.getVoices();
       const vozPt = vozes.filter(v => v.lang.toLowerCase().includes('pt'));
-      const feminina =
+      const escolhida =
         vozPt.find(v => /francisca|vitória|vitoria|camila|luciana|maria|helena|female/i.test(v.name)) ||
         vozPt[0] || null;
 
@@ -1870,9 +1881,9 @@
         if (!fraseLimpa) return;
         const utter = new SpeechSynthesisUtterance(fraseLimpa);
         utter.lang = 'pt-BR';
-        if (feminina) utter.voice = feminina;
-        utter.rate = 1.03;
-        utter.pitch = 1.08;
+        if (escolhida) utter.voice = escolhida;
+        utter.rate = 1.02;
+        utter.pitch = 1.02;
         window.speechSynthesis.speak(utter);
       });
     }
@@ -1880,9 +1891,6 @@
     if ('speechSynthesis' in window) {
       window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
-    document.getElementById('btnPararVoz').addEventListener('click', () => {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    });
 
     /* ---------- IMPORTAÇÃO (PLANILHAS, PDF E IMAGENS) ---------- */
     if (window.pdfjsLib) {
@@ -1984,7 +1992,7 @@
     function renderSheetTabs() {
       const tabsEl = document.getElementById('sheetTabs');
       tabsEl.innerHTML = docState.sheets.map((sh, i) => `
-        <button class="sheet-tab ${i === docState.activeSheetIdx ? 'active' : ''}" data-sidx="${i}">${esc(sh.name)}</button>
+        <button type="button" class="sheet-tab ${i === docState.activeSheetIdx ? 'active' : ''}" data-sidx="${i}">${esc(sh.name)}</button>
       `).join('');
       tabsEl.querySelectorAll('.sheet-tab').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2417,7 +2425,7 @@
                 <span class="sel-type-badge">${esc(s.tipoSelecao)}</span>
                 <strong style="margin-left:6px">#${s.num} • ${esc(s.origem)}</strong>
               </div>
-              <button class="btn xs danger" onclick="event.stopPropagation(); removeSelection('${s.id}')">Remover</button>
+              <button type="button" class="btn xs danger" onclick="event.stopPropagation(); removeSelection('${s.id}')">Remover</button>
             </div>
             <div class="sel-meta-grid" onclick="event.stopPropagation()">
               <div>
@@ -2461,7 +2469,7 @@
         <div class="questions-box">
           <strong>Pontos para confirmar:</strong>
           <ul style="margin:6px 0 8px;padding-left:18px">${perguntas.map(q => `<li>${esc(q)}</li>`).join('')}</ul>
-          <button class="btn sm" onclick="document.getElementById('${boxId}').innerHTML=''">Ocultar</button>
+          <button type="button" class="btn sm" onclick="document.getElementById('${boxId}').innerHTML=''">Ocultar</button>
         </div>
       `;
     }
@@ -2475,7 +2483,7 @@
       }
     }
 
-    /* ---------- ÁUDIO E CÂMERA DO ASSISTENTE ---------- */
+    /* ---------- ÁUDIO ESTILO WHATSAPP E CÂMERA DO ASSISTENTE ---------- */
     let recordedAudioFile = null, capturedMediaFile = null, mediaRecorderRef = null;
     let audioChunksRef = [], recSeconds = 0, recTimerInterval = null, cameraStreamRef = null;
 
@@ -2483,6 +2491,29 @@
       const mins = String(Math.floor(recSeconds / 60)).padStart(2, '0');
       const secs = String(recSeconds % 60).padStart(2, '0');
       document.getElementById('waTimerLabel').textContent = `${mins}:${secs}`;
+    }
+
+    function clearAudioDraftState() {
+      audioChunksRef = [];
+      if (mediaRecorderRef && mediaRecorderRef.state !== 'inactive') {
+        mediaRecorderRef.onstop = null;
+        mediaRecorderRef.stop();
+        mediaRecorderRef.stream?.getTracks().forEach(t => t.stop());
+      }
+      clearInterval(recTimerInterval);
+      mediaRecorderRef = null;
+      recordedAudioFile = null;
+      recSeconds = 0;
+      document.getElementById('waTimerLabel').textContent = '';
+
+      const player = document.getElementById('waAudioPlayer');
+      if (player.src && player.src.startsWith('blob:')) {
+        URL.revokeObjectURL(player.src);
+      }
+      player.pause();
+      player.removeAttribute('src');
+      document.getElementById('waAudioPreviewBox').style.display = 'none';
+      setWaControlsState('idle');
     }
 
     function setWaControlsState(mode) {
@@ -2509,6 +2540,7 @@
     document.getElementById('btnWaMic').addEventListener('click', async () => {
       if (mediaRecorderRef && mediaRecorderRef.state !== 'inactive') return;
       try {
+        clearAudioDraftState();
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         audioChunksRef = []; recSeconds = 0; updateWaTimer();
         const mr = new MediaRecorder(stream);
@@ -2540,40 +2572,90 @@
 
     document.getElementById('btnWaPause').addEventListener('click', () => {
       if (!mediaRecorderRef) return;
-      if (mediaRecorderRef.state === 'recording') { mediaRecorderRef.pause(); setWaControlsState('paused'); }
-      else if (mediaRecorderRef.state === 'paused') { mediaRecorderRef.resume(); setWaControlsState('recording'); }
+      if (mediaRecorderRef.state === 'recording') {
+        if (mediaRecorderRef.state === 'recording') mediaRecorderRef.requestData();
+        mediaRecorderRef.pause();
+        setWaControlsState('paused');
+        if (audioChunksRef.length) {
+          const mime = mediaRecorderRef.mimeType || 'audio/webm';
+          const partialBlob = new Blob(audioChunksRef, { type: mime });
+          document.getElementById('waAudioPlayer').src = URL.createObjectURL(partialBlob);
+          document.getElementById('waAudioPreviewBox').style.display = 'flex';
+        }
+      } else if (mediaRecorderRef.state === 'paused') {
+        mediaRecorderRef.resume();
+        setWaControlsState('recording');
+      }
     });
+
     document.getElementById('btnWaFinish').addEventListener('click', () => {
       if (mediaRecorderRef && mediaRecorderRef.state !== 'inactive') mediaRecorderRef.stop();
     });
-    document.getElementById('btnWaDiscard').addEventListener('click', () => {
-      audioChunksRef = [];
-      if (mediaRecorderRef && mediaRecorderRef.state !== 'inactive') {
-        mediaRecorderRef.onstop = null; mediaRecorderRef.stop();
-        mediaRecorderRef.stream?.getTracks().forEach(t => t.stop());
-      }
-      clearInterval(recTimerInterval); mediaRecorderRef = null; recordedAudioFile = null; recSeconds = 0;
-      document.getElementById('waTimerLabel').textContent = '';
-      document.getElementById('waAudioPreviewBox').style.display = 'none';
-      setWaControlsState('idle');
-    });
 
-    document.getElementById('btnTranscribeNow').addEventListener('click', async () => {
-      if (!recordedAudioFile) return;
+    document.getElementById('btnWaDiscard').addEventListener('click', clearAudioDraftState);
+    document.getElementById('btnWaCancelPreview').addEventListener('click', clearAudioDraftState);
+
+    async function enviarComandoPainel({ audioOnly = false } = {}) {
+      const inputEl = document.getElementById('aiInstructionInput');
+      const instrucao = audioOnly ? '' : inputEl.value.trim();
+      const audioFileAtual = recordedAudioFile;
+      const mediaFileAtual = audioOnly ? null : capturedMediaFile;
+
+      if (!instrucao && !audioFileAtual && !mediaFileAtual) return;
+
+      // Limpa o áudio da tela imediatamente ao enviar (como no WhatsApp)
+      if (audioFileAtual) {
+        clearAudioDraftState();
+      }
+      if (!audioOnly && instrucao) {
+        inputEl.value = '';
+      }
+      if (!audioOnly && mediaFileAtual) {
+        capturedMediaFile = null;
+        document.getElementById('mediaStatusLabel').textContent = '';
+        document.getElementById('aiMediaFileInput').value = '';
+      }
+
+      const fd = new FormData();
+      fd.append('texto', instrucao);
+      fd.append('contexto', JSON.stringify({
+        insumos: state.insumos.map(i => `${i.nome}|${i.un}|${i.saldo}|${i.custo}`),
+        produtos: state.receitas.map(r => `${r.nome}|R$${r.preco}`),
+      }));
+      if (audioFileAtual) {
+        fd.append('audio', audioFileAtual);
+        if (transcreverAudioParaTexto) {
+          fd.append('transcrever_apenas', '1');
+        }
+      }
+      if (mediaFileAtual) {
+        fd.append('arquivo', mediaFileAtual);
+      }
+
+      const resumoUser = [
+        instrucao,
+        audioFileAtual ? (transcreverAudioParaTexto ? '[Áudio • Transcrever p/ texto]' : '[Áudio enviado]') : '',
+        mediaFileAtual ? `[${mediaFileAtual.name}]` : '',
+      ].filter(Boolean).join(' • ');
+      appendChatTo('painelChatLog', 'user', resumoUser);
+
       try {
-        const fd = new FormData();
-        fd.append('audio', recordedAudioFile);
-        fd.append('transcrever_apenas', '1');
         const r = await fetch('/api/ia/interpretar', { method: 'POST', body: fd });
         const d = await parseJsonSafe(r);
-        if (!r.ok) throw new Error(d.erro || 'Erro ao transcrever');
-        if (d.transcricao || d.resposta) {
-          const cur = document.getElementById('aiInstructionInput').value;
-          document.getElementById('aiInstructionInput').value = (cur ? cur + ' ' : '') + (d.transcricao || d.resposta);
-        }
+        if (!r.ok) throw new Error(d.erro || 'Erro na requisição');
+        const respostaTexto = d.resposta || d.transcricao || '(Sem resposta)';
+        appendChatTo('painelChatLog', 'bot', respostaTexto);
+        renderQuestionsTo('painelQuestionsContainer', d.perguntas || []);
+        if (Array.isArray(d.acoes) && d.acoes.length) aplicarAcoes(d.acoes);
+        falarRespostaSePermitido(respostaTexto);
       } catch (err) {
-        alert('Falha ao transcrever: ' + err.message);
+        appendChatTo('painelChatLog', 'bot', 'Erro: ' + err.message);
       }
+    }
+
+    document.getElementById('btnWaSendAudioNow').addEventListener('click', () => {
+      if (!recordedAudioFile) return;
+      enviarComandoPainel({ audioOnly: true });
     });
 
     document.getElementById('btnChooseMedia').addEventListener('click', () => {
@@ -2627,47 +2709,7 @@
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     });
 
-    document.getElementById('btnRunPainelAi').addEventListener('click', async () => {
-      const inputEl = document.getElementById('aiInstructionInput');
-      const instrucao = inputEl.value.trim();
-      const modeRadio = document.querySelector('input[name="audioSendMode"]:checked')?.value || 'audio';
-      if (!instrucao && !recordedAudioFile && !capturedMediaFile) return;
-
-      const fd = new FormData();
-      fd.append('texto', instrucao);
-      fd.append('contexto', JSON.stringify({
-        insumos: state.insumos.map(i => `${i.nome}|${i.un}|${i.saldo}|${i.custo}`),
-        produtos: state.receitas.map(r => `${r.nome}|R$${r.preco}`),
-      }));
-      if (recordedAudioFile) { fd.append('audio', recordedAudioFile); fd.append('modo_audio', modeRadio); }
-      if (capturedMediaFile) { fd.append('arquivo', capturedMediaFile); }
-
-      const resumoUser = [
-        instrucao,
-        recordedAudioFile ? `[Áudio (${modeRadio === 'transcribe' ? 'transcrever' : 'direto'})]` : '',
-        capturedMediaFile ? `[${capturedMediaFile.name}]` : '',
-      ].filter(Boolean).join(' • ');
-      appendChatTo('painelChatLog', 'user', resumoUser);
-
-      try {
-        const r = await fetch('/api/ia/interpretar', { method: 'POST', body: fd });
-        const d = await parseJsonSafe(r);
-        if (!r.ok) throw new Error(d.erro || 'Erro na requisição');
-        const respostaTexto = d.resposta || '(Sem resposta)';
-        appendChatTo('painelChatLog', 'bot', respostaTexto);
-        renderQuestionsTo('painelQuestionsContainer', d.perguntas || []);
-        if (Array.isArray(d.acoes) && d.acoes.length) aplicarAcoes(d.acoes);
-        if (document.getElementById('chkAutoVozFeminina')?.checked && d.resposta) falarFeminino(d.resposta);
-
-        inputEl.value = ''; recordedAudioFile = null; capturedMediaFile = null; recSeconds = 0;
-        document.getElementById('waTimerLabel').textContent = '';
-        document.getElementById('waAudioPreviewBox').style.display = 'none';
-        document.getElementById('mediaStatusLabel').textContent = '';
-        document.getElementById('aiMediaFileInput').value = '';
-      } catch (err) {
-        appendChatTo('painelChatLog', 'bot', 'Erro: ' + err.message);
-      }
-    });
+    document.getElementById('btnRunPainelAi').addEventListener('click', () => enviarComandoPainel({ audioOnly: false }));
 
     document.getElementById('btnClearSelChat').addEventListener('click', () => {
       document.getElementById('selChatLog').innerHTML = '';
@@ -2824,6 +2866,7 @@
 
     populateTypeSelects();
     applyTheme();
+    syncVoiceAndTranscribeButtons();
     renderSelections();
     renderAll();
   </script>
