@@ -101,44 +101,52 @@
             <div class="toolbar-row" style="margin:0">
               <button type="button" class="btn sm" id="btnToggleTranscreverAudio" aria-pressed="false">Transcrever áudio p/ texto: OFF</button>
               <button type="button" class="btn sm" id="btnClearPainelChat">Limpar conversa</button>
-              <button type="button" class="btn sm" id="btnDesativarVoz" aria-pressed="false">Voz ativa</button>
+              <button type="button" class="btn sm" id="btnDesativarVoz" aria-pressed="false">Desativar voz</button>
             </div>
           </div>
 
-          <div class="field-group">
-            <textarea id="aiInstructionInput" rows="2" placeholder="Ex.: Entrou 20 pães brioche a R$ 1,50 cada; ou vendeu 3 X-Burger no Pix..."></textarea>
+          <div class="wa-composer-wrap">
+            <div class="wa-attach-menu" id="waAttachMenu">
+              <button type="button" class="btn sm" id="btnWaOpenCamera">Abrir câmera</button>
+              <button type="button" class="btn sm" id="btnWaPickImage">Enviar imagem</button>
+              <button type="button" class="btn sm" id="btnWaPickFile">Adicionar arquivo</button>
+              <span id="mediaStatusLabel" style="font-size:12px;color:var(--muted);align-self:center"></span>
+            </div>
+
+            <input type="file" id="aiImageFileInput" accept="image/*" style="display:none" />
+            <input type="file" id="aiMediaFileInput" accept=".pdf,.xlsx,.xls,.csv,.txt,image/*,audio/*" style="display:none" />
+
+            <div class="wa-composer-bar">
+              <button type="button" class="wa-icon-btn" id="btnWaPlus" title="Adicionar foto, imagem ou arquivo">+</button>
+
+              <textarea
+                id="aiInstructionInput"
+                class="wa-composer-input"
+                rows="1"
+                placeholder="Mensagem..."
+              ></textarea>
+
+              <div class="wa-rec-strip" id="waRecStrip">
+                <span><span class="wa-rec-dot"></span><span id="waTimerLabel">00:00</span></span>
+                <div style="display:flex;gap:6px;align-items:center">
+                  <button type="button" class="wa-icon-btn" id="btnWaPause" title="Pausar / Retomar">❚❚</button>
+                  <button type="button" class="wa-icon-btn danger" id="btnWaDiscard" title="Descartar gravação">🗑</button>
+                </div>
+              </div>
+
+              <button type="button" class="wa-send-mic-btn" id="btnWaAction" title="Falar">
+                <svg id="waIconMic" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/>
+                </svg>
+                <svg id="waIconSend" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true">
+                  <path d="M12 19V5"/>
+                  <path d="m5 12 7-7 7 7"/>
+                </svg>
+              </button>
+            </div>
           </div>
 
-          <div class="toolbar-row" style="margin-bottom:8px">
-            <button type="button" class="wa-mic-btn" id="btnWaMic">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/>
-              </svg>
-              <span id="waMicText">Falar</span>
-            </button>
-
-            <button type="button" class="btn sm" id="btnWaPause" style="display:none">Pausar</button>
-            <button type="button" class="btn sm" id="btnWaFinish" style="display:none">Concluir gravação</button>
-            <button type="button" class="btn sm danger" id="btnWaDiscard" style="display:none">Descartar</button>
-            <span id="waTimerLabel" style="font-size:12px;font-weight:700;color:var(--muted)"></span>
-
-            <button type="button" class="btn sm" id="btnChooseMedia">Câmera ou arquivo</button>
-            <button type="button" class="btn sm" id="btnOpenCameraModal" style="display:none">Abrir câmera</button>
-            <button type="button" class="btn sm" id="btnPickFileModal" style="display:none">Enviar arquivo</button>
-            <span id="mediaStatusLabel" style="font-size:12px;color:var(--muted)"></span>
-
-            <input type="file" id="aiMediaFileInput" accept="image/*,audio/*,.pdf,.xlsx,.csv,.txt" style="display:none" />
-            <button type="button" class="btn primary" id="btnRunPainelAi" style="margin-left:auto">Enviar comando</button>
-          </div>
-
-          <!-- Gravador estilo WhatsApp: ouvir na prévia, cancelar ou enviar em clique único e limpar após enviar -->
-          <div id="waAudioPreviewBox" class="wa-audio-bar" style="display:none">
-            <audio id="waAudioPlayer" controls style="height:32px;max-width:260px"></audio>
-            <button type="button" class="btn sm danger" id="btnWaCancelPreview">Cancelar</button>
-            <button type="button" class="btn sm primary" id="btnWaSendAudioNow">Enviar áudio</button>
-          </div>
-
-          <div id="cameraCaptureBox" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)">
+          <div id="cameraCaptureBox" style="display:none;margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)">
             <video id="aiCameraVideo" autoplay playsinline style="width:100%;max-height:260px;border-radius:var(--radius-sm);background:#000"></video>
             <div class="toolbar-row" style="margin-top:8px;margin-bottom:0">
               <button type="button" class="btn sm primary" id="btnSnapCameraPhoto">Capturar foto</button>
@@ -1833,21 +1841,32 @@
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    /* ---------- CONTROLE DE VOZ (DESATIVAR VOZ) & TRANSCRIÇÃO ---------- */
+    /* ---------- VOZ FEMININA NATURAL, DESATIVAR VOZ & TRANSCRIÇÃO ---------- */
     let vozDesativada = false;
     let transcreverAudioParaTexto = false;
+    let currentVoiceAudio = null;
 
     const btnDesativarVoz = document.getElementById('btnDesativarVoz');
     const btnToggleTranscreverAudio = document.getElementById('btnToggleTranscreverAudio');
+
+    function pararVozAtual() {
+      if (currentVoiceAudio) {
+        currentVoiceAudio.pause();
+        if (currentVoiceAudio.src && currentVoiceAudio.src.startsWith('blob:')) {
+          URL.revokeObjectURL(currentVoiceAudio.src);
+        }
+        currentVoiceAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
 
     function syncVoiceAndTranscribeButtons() {
       btnDesativarVoz.setAttribute('aria-pressed', String(vozDesativada));
       btnDesativarVoz.classList.toggle('muted-toggle', vozDesativada);
       btnDesativarVoz.textContent = vozDesativada ? 'Voz desativada' : 'Desativar voz';
-
-      if (vozDesativada && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      if (vozDesativada) pararVozAtual();
 
       btnToggleTranscreverAudio.setAttribute('aria-pressed', String(transcreverAudioParaTexto));
       btnToggleTranscreverAudio.classList.toggle('active-toggle', transcreverAudioParaTexto);
@@ -1866,26 +1885,43 @@
       syncVoiceAndTranscribeButtons();
     });
 
-    function falarRespostaSePermitido(texto) {
-      if (vozDesativada || !('speechSynthesis' in window) || !texto) return;
-      window.speechSynthesis.cancel();
-      const vozes = window.speechSynthesis.getVoices();
-      const vozPt = vozes.filter(v => v.lang.toLowerCase().includes('pt'));
-      const escolhida =
-        vozPt.find(v => /francisca|vitória|vitoria|camila|luciana|maria|helena|female/i.test(v.name)) ||
-        vozPt[0] || null;
+    async function falarRespostaFeminina(texto) {
+      if (vozDesativada || !texto) return;
+      pararVozAtual();
 
-      const frases = texto.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]*|.+$/g) || [texto];
-      frases.forEach(trecho => {
-        const fraseLimpa = trecho.trim();
-        if (!fraseLimpa) return;
-        const utter = new SpeechSynthesisUtterance(fraseLimpa);
+      try {
+        const r = await fetch('/api/ia/voz', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ texto }),
+        });
+        if (r.ok) {
+          const blob = await r.blob();
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          currentVoiceAudio = audio;
+          audio.onended = () => {
+            URL.revokeObjectURL(url);
+            if (currentVoiceAudio === audio) currentVoiceAudio = null;
+          };
+          await audio.play();
+          return;
+        }
+      } catch {}
+
+      if ('speechSynthesis' in window) {
+        const vozes = window.speechSynthesis.getVoices();
+        const escolhida =
+          vozes.find(v => v.lang.toLowerCase().includes('pt') && /francisca|thalita|vitória|vitoria|camila|luciana|maria|helena|female/i.test(v.name)) ||
+          vozes.find(v => v.lang.toLowerCase().includes('pt')) ||
+          null;
+        const utter = new SpeechSynthesisUtterance(texto);
         utter.lang = 'pt-BR';
         if (escolhida) utter.voice = escolhida;
-        utter.rate = 1.02;
-        utter.pitch = 1.02;
+        utter.pitch = 1.08;
+        utter.rate = 1.0;
         window.speechSynthesis.speak(utter);
-      });
+      }
     }
 
     if ('speechSynthesis' in window) {
@@ -2483,9 +2519,53 @@
       }
     }
 
-    /* ---------- ÁUDIO ESTILO WHATSAPP E CÂMERA DO ASSISTENTE ---------- */
-    let recordedAudioFile = null, capturedMediaFile = null, mediaRecorderRef = null;
-    let audioChunksRef = [], recSeconds = 0, recTimerInterval = null, cameraStreamRef = null;
+    /* ---------- COMPOSER ESTILO WHATSAPP (BOTÃO +, MICROFONE -> SETA ↑, PAUSA, LIXEIRA) ---------- */
+    const aiInstructionInput = document.getElementById('aiInstructionInput');
+    const btnWaAction = document.getElementById('btnWaAction');
+    const waIconMic = document.getElementById('waIconMic');
+    const waIconSend = document.getElementById('waIconSend');
+    const waRecStrip = document.getElementById('waRecStrip');
+
+    let capturedMediaFile = null;
+    let mediaRecorderRef = null;
+    let audioChunksRef = [];
+    let recSeconds = 0;
+    let recTimerInterval = null;
+    let cameraStreamRef = null;
+    let isRecordingActive = false;
+
+    function syncComposerActionIcon() {
+      const temTexto = aiInstructionInput.value.trim().length > 0;
+      const mostrarSeta = isRecordingActive || temTexto;
+
+      waIconMic.style.display = mostrarSeta ? 'none' : 'block';
+      waIconSend.style.display = mostrarSeta ? 'block' : 'none';
+
+      if (isRecordingActive) {
+        btnWaAction.title = 'Enviar áudio';
+        aiInstructionInput.style.display = 'none';
+        waRecStrip.classList.add('active');
+      } else {
+        btnWaAction.title = temTexto ? 'Enviar comando' : 'Falar';
+        aiInstructionInput.style.display = 'block';
+        waRecStrip.classList.remove('active');
+      }
+    }
+
+    aiInstructionInput.addEventListener('input', () => {
+      aiInstructionInput.style.height = 'auto';
+      aiInstructionInput.style.height = Math.min(120, aiInstructionInput.scrollHeight) + 'px';
+      syncComposerActionIcon();
+    });
+
+    aiInstructionInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (aiInstructionInput.value.trim() || capturedMediaFile) {
+          enviarComandoPainel();
+        }
+      }
+    });
 
     function updateWaTimer() {
       const mins = String(Math.floor(recSeconds / 60)).padStart(2, '0');
@@ -2493,128 +2573,123 @@
       document.getElementById('waTimerLabel').textContent = `${mins}:${secs}`;
     }
 
-    function clearAudioDraftState() {
+    function descartarGravacaoAudio() {
+      isRecordingActive = false;
       audioChunksRef = [];
+      clearInterval(recTimerInterval);
       if (mediaRecorderRef && mediaRecorderRef.state !== 'inactive') {
         mediaRecorderRef.onstop = null;
         mediaRecorderRef.stop();
         mediaRecorderRef.stream?.getTracks().forEach(t => t.stop());
       }
-      clearInterval(recTimerInterval);
       mediaRecorderRef = null;
-      recordedAudioFile = null;
       recSeconds = 0;
-      document.getElementById('waTimerLabel').textContent = '';
-
-      const player = document.getElementById('waAudioPlayer');
-      if (player.src && player.src.startsWith('blob:')) {
-        URL.revokeObjectURL(player.src);
-      }
-      player.pause();
-      player.removeAttribute('src');
-      document.getElementById('waAudioPreviewBox').style.display = 'none';
-      setWaControlsState('idle');
+      document.getElementById('waTimerLabel').textContent = '00:00';
+      document.getElementById('btnWaPause').textContent = '❚❚';
+      syncComposerActionIcon();
     }
 
-    function setWaControlsState(mode) {
-      const micBtn = document.getElementById('btnWaMic');
-      const micText = document.getElementById('waMicText');
-      const pauseBtn = document.getElementById('btnWaPause');
-      const finishBtn = document.getElementById('btnWaFinish');
-      const discardBtn = document.getElementById('btnWaDiscard');
-      micBtn.classList.remove('recording', 'paused');
-      if (mode === 'idle') {
-        micText.textContent = 'Falar';
-        pauseBtn.style.display = 'none'; finishBtn.style.display = 'none'; discardBtn.style.display = 'none';
-      } else if (mode === 'recording') {
-        micBtn.classList.add('recording'); micText.textContent = 'Gravando';
-        pauseBtn.style.display = 'inline-flex'; pauseBtn.textContent = 'Pausar';
-        finishBtn.style.display = 'inline-flex'; discardBtn.style.display = 'inline-flex';
-      } else if (mode === 'paused') {
-        micBtn.classList.add('paused'); micText.textContent = 'Pausado';
-        pauseBtn.style.display = 'inline-flex'; pauseBtn.textContent = 'Retomar';
-        finishBtn.style.display = 'inline-flex'; discardBtn.style.display = 'inline-flex';
-      }
-    }
-
-    document.getElementById('btnWaMic').addEventListener('click', async () => {
-      if (mediaRecorderRef && mediaRecorderRef.state !== 'inactive') return;
+    async function iniciarGravacaoAudio() {
       try {
-        clearAudioDraftState();
+        descartarGravacaoAudio();
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioChunksRef = []; recSeconds = 0; updateWaTimer();
+        audioChunksRef = [];
+        recSeconds = 0;
+        updateWaTimer();
+
         const mr = new MediaRecorder(stream);
         mediaRecorderRef = mr;
-        mr.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunksRef.push(e.data); };
-        mr.onstop = () => {
-          clearInterval(recTimerInterval);
-          stream.getTracks().forEach(t => t.stop());
-          if (audioChunksRef.length) {
-            const mime = mr.mimeType || 'audio/webm';
-            const ext = mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm';
-            const blob = new Blob(audioChunksRef, { type: mime });
-            recordedAudioFile = new File([blob], `audio-${Date.now()}.${ext}`, { type: mime });
-            document.getElementById('waAudioPlayer').src = URL.createObjectURL(recordedAudioFile);
-            document.getElementById('waAudioPreviewBox').style.display = 'flex';
-          }
-          mediaRecorderRef = null;
-          setWaControlsState('idle');
+        mr.ondataavailable = e => {
+          if (e.data && e.data.size > 0) audioChunksRef.push(e.data);
         };
+
+        isRecordingActive = true;
+        syncComposerActionIcon();
+
         mr.start(250);
         recTimerInterval = setInterval(() => {
-          if (mediaRecorderRef && mediaRecorderRef.state === 'recording') { recSeconds++; updateWaTimer(); }
+          if (mediaRecorderRef && mediaRecorderRef.state === 'recording') {
+            recSeconds++;
+            updateWaTimer();
+          }
         }, 1000);
-        setWaControlsState('recording');
       } catch (err) {
         alert('Erro no microfone: ' + err.message);
+        descartarGravacaoAudio();
       }
-    });
+    }
+
+    function pararEObterArquivoAudio() {
+      return new Promise(resolve => {
+        const mr = mediaRecorderRef;
+        if (!mr) return resolve(null);
+
+        const mime = mr.mimeType || 'audio/webm';
+        const ext = mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm';
+
+        const finalizar = () => {
+          clearInterval(recTimerInterval);
+          mr.stream?.getTracks().forEach(t => t.stop());
+          const blob = audioChunksRef.length ? new Blob(audioChunksRef, { type: mime }) : null;
+          const file = blob && blob.size > 0
+            ? new File([blob], `audio-${Date.now()}.${ext}`, { type: mime })
+            : null;
+
+          isRecordingActive = false;
+          mediaRecorderRef = null;
+          audioChunksRef = [];
+          recSeconds = 0;
+          document.getElementById('waTimerLabel').textContent = '00:00';
+          document.getElementById('btnWaPause').textContent = '❚❚';
+          syncComposerActionIcon();
+          resolve(file);
+        };
+
+        if (mr.state !== 'inactive') {
+          mr.onstop = finalizar;
+          mr.stop();
+        } else {
+          finalizar();
+        }
+      });
+    }
 
     document.getElementById('btnWaPause').addEventListener('click', () => {
       if (!mediaRecorderRef) return;
       if (mediaRecorderRef.state === 'recording') {
-        if (mediaRecorderRef.state === 'recording') mediaRecorderRef.requestData();
+        mediaRecorderRef.requestData();
         mediaRecorderRef.pause();
-        setWaControlsState('paused');
-        if (audioChunksRef.length) {
-          const mime = mediaRecorderRef.mimeType || 'audio/webm';
-          const partialBlob = new Blob(audioChunksRef, { type: mime });
-          document.getElementById('waAudioPlayer').src = URL.createObjectURL(partialBlob);
-          document.getElementById('waAudioPreviewBox').style.display = 'flex';
-        }
+        document.getElementById('btnWaPause').textContent = '▶';
       } else if (mediaRecorderRef.state === 'paused') {
         mediaRecorderRef.resume();
-        setWaControlsState('recording');
+        document.getElementById('btnWaPause').textContent = '❚❚';
       }
     });
 
-    document.getElementById('btnWaFinish').addEventListener('click', () => {
-      if (mediaRecorderRef && mediaRecorderRef.state !== 'inactive') mediaRecorderRef.stop();
-    });
+    document.getElementById('btnWaDiscard').addEventListener('click', descartarGravacaoAudio);
 
-    document.getElementById('btnWaDiscard').addEventListener('click', clearAudioDraftState);
-    document.getElementById('btnWaCancelPreview').addEventListener('click', clearAudioDraftState);
+    async function enviarComandoPainel() {
+      let audioFileAtual = null;
+      if (isRecordingActive) {
+        audioFileAtual = await pararEObterArquivoAudio();
+      }
 
-    async function enviarComandoPainel({ audioOnly = false } = {}) {
-      const inputEl = document.getElementById('aiInstructionInput');
-      const instrucao = audioOnly ? '' : inputEl.value.trim();
-      const audioFileAtual = recordedAudioFile;
-      const mediaFileAtual = audioOnly ? null : capturedMediaFile;
+      const instrucao = aiInstructionInput.value.trim();
+      const mediaFileAtual = capturedMediaFile;
 
       if (!instrucao && !audioFileAtual && !mediaFileAtual) return;
 
-      // Limpa o áudio da tela imediatamente ao enviar (como no WhatsApp)
-      if (audioFileAtual) {
-        clearAudioDraftState();
+      if (instrucao) {
+        aiInstructionInput.value = '';
+        aiInstructionInput.style.height = 'auto';
       }
-      if (!audioOnly && instrucao) {
-        inputEl.value = '';
-      }
-      if (!audioOnly && mediaFileAtual) {
+      if (mediaFileAtual) {
         capturedMediaFile = null;
         document.getElementById('mediaStatusLabel').textContent = '';
+        document.getElementById('aiImageFileInput').value = '';
         document.getElementById('aiMediaFileInput').value = '';
       }
+      syncComposerActionIcon();
 
       const fd = new FormData();
       fd.append('texto', instrucao);
@@ -2647,39 +2722,50 @@
         appendChatTo('painelChatLog', 'bot', respostaTexto);
         renderQuestionsTo('painelQuestionsContainer', d.perguntas || []);
         if (Array.isArray(d.acoes) && d.acoes.length) aplicarAcoes(d.acoes);
-        falarRespostaSePermitido(respostaTexto);
+        await falarRespostaFeminina(respostaTexto);
       } catch (err) {
         appendChatTo('painelChatLog', 'bot', 'Erro: ' + err.message);
       }
     }
 
-    document.getElementById('btnWaSendAudioNow').addEventListener('click', () => {
-      if (!recordedAudioFile) return;
-      enviarComandoPainel({ audioOnly: true });
+    btnWaAction.addEventListener('click', () => {
+      if (isRecordingActive || aiInstructionInput.value.trim().length > 0 || capturedMediaFile) {
+        enviarComandoPainel();
+      } else {
+        iniciarGravacaoAudio();
+      }
     });
 
-    document.getElementById('btnChooseMedia').addEventListener('click', () => {
-      const camBtn = document.getElementById('btnOpenCameraModal');
-      const fileBtn = document.getElementById('btnPickFileModal');
-      const show = camBtn.style.display === 'none';
-      camBtn.style.display = show ? 'inline-flex' : 'none';
-      fileBtn.style.display = show ? 'inline-flex' : 'none';
+    document.getElementById('btnWaPlus').addEventListener('click', () => {
+      document.getElementById('waAttachMenu').classList.toggle('open');
     });
-    document.getElementById('btnPickFileModal').addEventListener('click', () => {
+
+    document.getElementById('btnWaPickImage').addEventListener('click', () => {
+      document.getElementById('aiImageFileInput').click();
+    });
+    document.getElementById('btnWaPickFile').addEventListener('click', () => {
       document.getElementById('aiMediaFileInput').click();
     });
-    document.getElementById('aiMediaFileInput').addEventListener('change', e => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      capturedMediaFile = f;
-      document.getElementById('mediaStatusLabel').textContent = `Arquivo: ${f.name}`;
-    });
+
+    function handleAttachedMedia(file) {
+      if (!file) return;
+      capturedMediaFile = file;
+      document.getElementById('mediaStatusLabel').textContent = `Anexo: ${file.name}`;
+      syncComposerActionIcon();
+    }
+
+    document.getElementById('aiImageFileInput').addEventListener('change', e => handleAttachedMedia(e.target.files?.[0]));
+    document.getElementById('aiMediaFileInput').addEventListener('change', e => handleAttachedMedia(e.target.files?.[0]));
 
     async function stopCameraStream() {
-      if (cameraStreamRef) { cameraStreamRef.getTracks().forEach(t => t.stop()); cameraStreamRef = null; }
+      if (cameraStreamRef) {
+        cameraStreamRef.getTracks().forEach(t => t.stop());
+        cameraStreamRef = null;
+      }
       document.getElementById('cameraCaptureBox').style.display = 'none';
     }
-    document.getElementById('btnOpenCameraModal').addEventListener('click', async () => {
+
+    document.getElementById('btnWaOpenCamera').addEventListener('click', async () => {
       try {
         cameraStreamRef = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
         document.getElementById('aiCameraVideo').srcObject = cameraStreamRef;
@@ -2688,17 +2774,20 @@
         alert('Não foi possível abrir a câmera: ' + err.message);
       }
     });
+
     document.getElementById('btnCloseCamera').addEventListener('click', stopCameraStream);
+
     document.getElementById('btnSnapCameraPhoto').addEventListener('click', () => {
       const video = document.getElementById('aiCameraVideo');
       const canvas = document.getElementById('aiCameraCanvas');
       if (!video.videoWidth || !video.videoHeight) return;
-      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
       canvas.getContext('2d').drawImage(video, 0, 0);
       canvas.toBlob(blob => {
         if (!blob) return;
-        capturedMediaFile = new File([blob], `camera-${Date.now()}.jpg`, { type: 'image/jpeg' });
-        document.getElementById('mediaStatusLabel').textContent = `Foto: ${capturedMediaFile.name}`;
+        const foto = new File([blob], `camera-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        handleAttachedMedia(foto);
         stopCameraStream();
       }, 'image/jpeg', 0.92);
     });
@@ -2706,10 +2795,8 @@
     document.getElementById('btnClearPainelChat').addEventListener('click', () => {
       document.getElementById('painelChatLog').innerHTML = '';
       document.getElementById('painelQuestionsContainer').innerHTML = '';
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      pararVozAtual();
     });
-
-    document.getElementById('btnRunPainelAi').addEventListener('click', () => enviarComandoPainel({ audioOnly: false }));
 
     document.getElementById('btnClearSelChat').addEventListener('click', () => {
       document.getElementById('selChatLog').innerHTML = '';
@@ -2867,6 +2954,7 @@
     populateTypeSelects();
     applyTheme();
     syncVoiceAndTranscribeButtons();
+    syncComposerActionIcon();
     renderSelections();
     renderAll();
   </script>
