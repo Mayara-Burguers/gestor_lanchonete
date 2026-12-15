@@ -1,0 +1,2831 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestor Operacional — Estoque, Fichas &amp; Caixa</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <div class="mobile-bar">
+    <div class="mobile-brand">
+      <div class="brand-mark" style="width:28px;height:28px;font-size:13px">G</div>
+      <span>Gestor Operacional</span>
+    </div>
+    <button class="btn sm" id="btnOpenDrawer">☰ Menu</button>
+  </div>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">G</div>
+        <div>
+          <h1>Gestor Operacional</h1>
+          <small>Controle de Estoque &amp; Caixa</small>
+        </div>
+      </div>
+
+      <div class="nav-group-label">Operação Diária</div>
+      <button class="nav-btn active" data-page="painel">
+        <span>Painel Geral</span>
+      </button>
+      <button class="nav-btn" data-page="estoque">
+        <span>Insumos &amp; Estoque</span>
+        <span class="nav-badge" id="navFaltaBadge" style="display:none">0</span>
+      </button>
+      <button class="nav-btn" data-page="receitas">
+        <span>Produtos &amp; Fichas</span>
+      </button>
+      <button class="nav-btn" data-page="compras">
+        <span>Lista de Compras</span>
+      </button>
+      <button class="nav-btn" data-page="caixa">
+        <span>Movimento de Caixa</span>
+      </button>
+
+      <div class="nav-group-label">Automação &amp; Dados</div>
+      <button class="nav-btn" data-page="importar">
+        <span>Importar Arquivo (IA)</span>
+      </button>
+      <button class="nav-btn" data-page="brendi">
+        <span>Integração Brendi</span>
+      </button>
+
+      <div class="sidebar-sep"></div>
+      <div class="nav-group-label">Exportação &amp; Backup</div>
+      <button class="nav-btn" id="btnExportBackup">Exportar backup (.json)</button>
+      <button class="nav-btn" id="btnCsvEstoque">Planilha de estoque (.csv)</button>
+      <button class="nav-btn" id="btnCsvCaixa">Planilha de caixa (.csv)</button>
+      <button class="nav-btn" id="btnImportBackup">Restaurar backup</button>
+      <input type="file" id="backupFileInput" accept=".json" style="display:none" />
+
+      <div class="sidebar-sep"></div>
+      <button class="nav-btn" id="btnToggleTheme">
+        <span>Aparência</span>
+        <span class="badge neutral" id="themeLabel">Claro</span>
+      </button>
+    </aside>
+
+    <main class="main">
+      <!-- ==================== PAINEL ==================== -->
+      <section class="page active" id="page-painel">
+        <div class="page-header">
+          <div>
+            <h2>Painel Operacional</h2>
+            <p class="page-sub">Visão consolidada do estoque disponível, itens em falta, fichas técnicas e fluxo de caixa.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn sm" onclick="irParaPagina('estoque')">+ Cadastrar Insumo</button>
+            <button class="btn sm primary" onclick="irParaPagina('caixa')">+ Lançar Caixa</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="painelStats"></div>
+
+        <div class="card" style="margin-bottom:18px">
+          <div class="section-header-bar">
+            <h3 class="section-title">Alertas de Reposição &amp; Itens em Falta</h3>
+          </div>
+          <div id="alertasEstoque"></div>
+        </div>
+
+        <div class="card" id="painelAiCard">
+          <div class="toolbar-row" style="justify-content:space-between;margin-bottom:10px">
+            <div>
+              <h3 style="margin:0;font-size:16px">Assistente Operacional (IA)</h3>
+              <span style="font-size:12px;color:var(--muted)">Comande entradas, saídas, vendas ou tire dúvidas por texto, áudio ou foto.</span>
+            </div>
+            <div class="toolbar-row" style="margin:0">
+              <label style="font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+                <input type="checkbox" id="chkAutoVozFeminina" checked /> Voz feminina automática
+              </label>
+              <button type="button" class="btn sm" id="btnPararVoz">Parar voz</button>
+              <button type="button" class="btn sm" id="btnClearPainelChat">Limpar conversa</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <textarea id="aiInstructionInput" rows="2" placeholder="Ex.: Entrou 20 pães brioche a R$ 1,50 cada; ou vendeu 3 X-Burger no Pix..."></textarea>
+          </div>
+
+          <div class="toolbar-row" style="margin-bottom:8px">
+            <button type="button" class="wa-mic-btn" id="btnWaMic">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/>
+              </svg>
+              <span id="waMicText">Falar</span>
+            </button>
+
+            <button type="button" class="btn sm" id="btnWaPause" style="display:none">Pausar</button>
+            <button type="button" class="btn sm" id="btnWaFinish" style="display:none">Concluir gravação</button>
+            <button type="button" class="btn sm danger" id="btnWaDiscard" style="display:none">Descartar</button>
+            <span id="waTimerLabel" style="font-size:12px;font-weight:700;color:var(--muted)"></span>
+
+            <button type="button" class="btn sm" id="btnChooseMedia">Câmera ou arquivo</button>
+            <button type="button" class="btn sm" id="btnOpenCameraModal" style="display:none">Abrir câmera</button>
+            <button type="button" class="btn sm" id="btnPickFileModal" style="display:none">Enviar arquivo</button>
+            <span id="mediaStatusLabel" style="font-size:12px;color:var(--muted)"></span>
+
+            <input type="file" id="aiMediaFileInput" accept="image/*,audio/*,.pdf,.xlsx,.csv,.txt" style="display:none" />
+            <button type="button" class="btn primary" id="btnRunPainelAi" style="margin-left:auto">Enviar comando</button>
+          </div>
+
+          <div id="waAudioPreviewBox" class="wa-audio-bar" style="display:none">
+            <audio id="waAudioPlayer" controls style="height:32px;max-width:260px"></audio>
+            <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+              <input type="radio" name="audioSendMode" value="audio" checked /> Enviar áudio direto
+            </label>
+            <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+              <input type="radio" name="audioSendMode" value="transcribe" /> Transcrever para texto
+            </label>
+            <button type="button" class="btn sm" id="btnTranscribeNow">Transcrever agora</button>
+          </div>
+
+          <div id="cameraCaptureBox" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)">
+            <video id="aiCameraVideo" autoplay playsinline style="width:100%;max-height:260px;border-radius:var(--radius-sm);background:#000"></video>
+            <div class="toolbar-row" style="margin-top:8px;margin-bottom:0">
+              <button type="button" class="btn sm primary" id="btnSnapCameraPhoto">Capturar foto</button>
+              <button type="button" class="btn sm" id="btnCloseCamera">Fechar câmera</button>
+            </div>
+            <canvas id="aiCameraCanvas" style="display:none"></canvas>
+          </div>
+
+          <div id="painelQuestionsContainer"></div>
+          <div class="chat-log" id="painelChatLog"></div>
+        </div>
+      </section>
+
+      <!-- ==================== INSUMOS / ESTOQUE ==================== -->
+      <section class="page" id="page-estoque">
+        <div class="page-header">
+          <div>
+            <h2>Insumos &amp; Controle de Estoque</h2>
+            <p class="page-sub">Gerencie insumos disponíveis no topo e controle itens em falta na seção inferior.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn" id="btnNovoInsumoFalta">+ Cadastrar item em falta</button>
+            <button class="btn primary" id="btnNovoInsumo">+ Novo insumo</button>
+          </div>
+        </div>
+
+        <!-- Barra de pesquisa + filtro de categoria -->
+        <div class="search-toolbar">
+          <div class="search-input-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="searchInsumos" placeholder="Pesquisar insumo por nome, código, categoria, marca ou fornecedor..." />
+          </div>
+          <select id="filterInsumoCat" style="width:auto;min-width:180px">
+            <option value="">Todas as categorias</option>
+          </select>
+          <button class="btn sm" id="btnEditarSelecaoInsumos" disabled>Editar seleção (<span id="countSelInsumos">0</span>)</button>
+        </div>
+
+        <!-- BLOCO SUPERIOR: INSUMOS DISPONÍVEIS -->
+        <div class="card" style="margin-bottom:20px">
+          <div class="section-header-bar">
+            <h3 class="section-title">
+              Insumos Disponíveis em Estoque
+              <span class="count-pill success" id="badgeCountDisponiveis">0</span>
+            </h3>
+            <span style="font-size:12px;color:var(--muted)">Itens com saldo acima de zero</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px"><input type="checkbox" id="chkAllDisponiveis" title="Selecionar todos disponíveis" /></th>
+                  <th>Insumo / Categoria</th>
+                  <th>Saldo</th>
+                  <th>Ajuste rápido</th>
+                  <th>Unid.</th>
+                  <th>Custo Unit.</th>
+                  <th>Mínimo</th>
+                  <th>Fornecedor / Local</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaEstoqueDisponivel"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- BLOCO INFERIOR: INSUMOS EM FALTA -->
+        <div class="card" style="border-left:4px solid var(--danger)">
+          <div class="section-header-bar">
+            <h3 class="section-title">
+              Insumos em Falta (Saldo Zerado / Reposição Imediata)
+              <span class="count-pill danger" id="badgeCountFalta">0</span>
+            </h3>
+            <button class="btn sm" id="btnNovoInsumoFaltaInline">+ Adicionar item em falta</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px"><input type="checkbox" id="chkAllFalta" title="Selecionar todos em falta" /></th>
+                  <th>Insumo / Categoria</th>
+                  <th>Status</th>
+                  <th>Repor saldo</th>
+                  <th>Unid.</th>
+                  <th>Último Custo</th>
+                  <th>Mínimo Ideal</th>
+                  <th>Fornecedor / Obs.</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaEstoqueFalta"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Barra flutuante de Edição em Lote para Insumos -->
+        <div class="batch-bar" id="batchBarInsumos">
+          <div>
+            <strong id="batchInsumosLabel">0 insumo(s) selecionado(s)</strong>
+            <span style="font-size:12px;opacity:0.85;margin-left:8px">Aumente ou diminua saldo, custo ou estoque mínimo de uma só vez.</span>
+          </div>
+          <div class="header-actions">
+            <button class="btn sm" id="btnLimparSelInsumos">Desmarcar</button>
+            <button class="btn sm primary" id="btnAbrirModalLoteInsumos">Editar seleção</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PRODUTOS / FICHAS TÉCNICAS ==================== -->
+      <section class="page" id="page-receitas">
+        <div class="page-header">
+          <div>
+            <h2>Produtos &amp; Fichas Técnicas</h2>
+            <p class="page-sub">Composição detalhada, custo de produção, margem de lucro e rendimento.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn" id="btnEditarSelecaoProdutos" disabled>Editar seleção (<span id="countSelProdutos">0</span>)</button>
+            <button class="btn primary" id="btnNovaReceita">+ Novo produto / ficha</button>
+          </div>
+        </div>
+
+        <!-- Barra de pesquisa de produtos -->
+        <div class="search-toolbar">
+          <div class="search-input-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="searchProdutos" placeholder="Pesquisar produto por nome, código, categoria ou ingrediente..." />
+          </div>
+          <select id="filterProdutoCat" style="width:auto;min-width:180px">
+            <option value="">Todas as categorias</option>
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer">
+            <input type="checkbox" id="chkAllProdutos" /> Selecionar visíveis
+          </label>
+        </div>
+
+        <div class="recipes-grid" id="listaReceitas"></div>
+
+        <!-- Barra flutuante de Edição em Lote para Produtos -->
+        <div class="batch-bar" id="batchBarProdutos">
+          <div>
+            <strong id="batchProdutosLabel">0 produto(s) selecionado(s)</strong>
+            <span style="font-size:12px;opacity:0.85;margin-left:8px">Reajuste preços de venda ou estoque pronto em lote.</span>
+          </div>
+          <div class="header-actions">
+            <button class="btn sm" id="btnLimparSelProdutos">Desmarcar</button>
+            <button class="btn sm primary" id="btnAbrirModalLoteProdutos">Editar seleção</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== COMPRAS ==================== -->
+      <section class="page" id="page-compras">
+        <div class="page-header">
+          <div>
+            <h2>Compras Sugeridas</h2>
+            <p class="page-sub">Itens em falta ou com saldo abaixo do mínimo definido.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Insumo</th>
+                  <th>Saldo atual</th>
+                  <th>Mínimo</th>
+                  <th>Sugestão de compra</th>
+                  <th>Custo estimado</th>
+                  <th>Fornecedor</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaCompras"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CAIXA ==================== -->
+      <section class="page" id="page-caixa">
+        <div class="page-header">
+          <div>
+            <h2>Movimentação de Caixa</h2>
+            <p class="page-sub">Controle detalhado de entradas, saídas, sangrias, suprimentos e fechamentos.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn" id="btnEditarSelecaoCaixa" disabled>Editar seleção (<span id="countSelCaixa">0</span>)</button>
+            <button class="btn primary" id="btnNovoMovCaixa">+ Lançar movimento</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="caixaStats"></div>
+
+        <!-- Barra de pesquisa de movimento de caixa -->
+        <div class="search-toolbar">
+          <div class="search-input-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="searchCaixa" placeholder="Pesquisar lançamento por descrição, categoria, cliente/fornecedor ou valor..." />
+          </div>
+          <select id="filterCaixaTipo" style="width:auto;min-width:150px">
+            <option value="">Todos os tipos</option>
+            <option value="venda">Venda</option>
+            <option value="entrada">Entrada</option>
+            <option value="suprimento">Suprimento</option>
+            <option value="abertura">Abertura</option>
+            <option value="saida">Saída</option>
+            <option value="despesa">Despesa</option>
+            <option value="sangria">Sangria</option>
+            <option value="fechamento">Fechamento</option>
+          </select>
+          <select id="filterCaixaForma" style="width:auto;min-width:150px">
+            <option value="">Todas as formas</option>
+            <option value="pix">Pix</option>
+            <option value="dinheiro">Dinheiro</option>
+            <option value="credito">Crédito</option>
+            <option value="debito">Débito</option>
+            <option value="outros">Outros</option>
+          </select>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px"><input type="checkbox" id="chkAllCaixa" title="Selecionar lançamentos visíveis" /></th>
+                  <th>Data / Hora</th>
+                  <th>Tipo</th>
+                  <th>Categoria &amp; Descrição</th>
+                  <th>Forma</th>
+                  <th>Responsável / Ref.</th>
+                  <th>Valor</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaCaixa"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Barra flutuante de Edição em Lote para Caixa -->
+        <div class="batch-bar" id="batchBarCaixa">
+          <div>
+            <strong id="batchCaixaLabel">0 lançamento(s) selecionado(s)</strong>
+            <span style="font-size:12px;opacity:0.85;margin-left:8px">Aumente ou diminua os valores selecionados.</span>
+          </div>
+          <div class="header-actions">
+            <button class="btn sm" id="btnLimparSelCaixa">Desmarcar</button>
+            <button class="btn sm primary" id="btnAbrirModalLoteCaixa">Editar seleção</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== IMPORTAR ARQUIVO ==================== -->
+      <section class="page" id="page-importar">
+        <div class="page-header">
+          <div>
+            <h2>Importar Arquivo &amp; Seleções</h2>
+            <p class="page-sub">Arraste e solte sobre planilhas, PDFs ou imagens para vincular dados e enviar à IA.</p>
+          </div>
+          <div class="toolbar-row" style="margin:0">
+            <button class="btn" id="btnExpandWorkspace">Expandir área de trabalho</button>
+          </div>
+        </div>
+
+        <div class="import-workspace" id="importWorkspace">
+          <div class="card viewer-panel" id="viewerPanel">
+            <div class="toolbar-row">
+              <input type="file" id="docFileInput" accept=".xlsx,.xls,.xlsm,.ods,.csv,.pdf,.png,.jpg,.jpeg,.webp,.txt" style="max-width:340px" />
+              <button class="btn sm" id="btnFullscreenViewer">Tela cheia no arquivo</button>
+              <button class="btn sm" id="btnClearCurrentDrag">Limpar marcação</button>
+            </div>
+
+            <div id="docStatus" style="font-size:12.5px;color:var(--muted);margin-bottom:10px">
+              Carregue uma planilha (.xlsx/.csv), PDF (.pdf) ou imagem (.png/.jpg) para iniciar.
+            </div>
+
+            <div id="sheetControls" style="display:none">
+              <div class="sheet-tabs" id="sheetTabs"></div>
+              <div class="toolbar-row">
+                <select id="newSheetSelType" style="width:auto;min-width:190px"></select>
+                <span id="dragRangeInfo" style="font-size:12px;color:var(--muted)">Arraste e solte sobre as células para confirmar.</span>
+              </div>
+              <div class="grid-scroller" id="sheetGridContainer"></div>
+            </div>
+
+            <div id="pdfControls" style="display:none">
+              <div class="toolbar-row">
+                <button class="btn sm" id="btnPdfPrev">◀ Pág</button>
+                <span id="pdfPageInfo" style="font-size:12.5px;font-weight:700">Página 1 / 1</span>
+                <button class="btn sm" id="btnPdfNext">Pág ▶</button>
+                <button class="btn sm" id="btnPdfZoomOut">－</button>
+                <span id="pdfZoomInfo" style="font-size:12px;font-weight:700">150%</span>
+                <button class="btn sm" id="btnPdfZoomIn">＋</button>
+                <button class="btn sm" id="btnPdfZoomFit">200%</button>
+                <select id="newPdfSelType" style="width:auto;min-width:180px"></select>
+                <span style="font-size:12px;color:var(--muted)">Solte o mouse para confirmar.</span>
+              </div>
+              <div class="pdf-stage" id="pdfStage"></div>
+            </div>
+
+            <div id="imgControls" style="display:none">
+              <div class="toolbar-row">
+                <button class="btn sm" id="btnImgZoomOut">－</button>
+                <span id="imgZoomInfo" style="font-size:12px;font-weight:700">100%</span>
+                <button class="btn sm" id="btnImgZoomIn">＋</button>
+                <button class="btn sm" id="btnImgZoomReset">100%</button>
+                <select id="newImgSelType" style="width:auto;min-width:195px"></select>
+                <span id="imgDragInfo" style="font-size:12px;color:var(--muted)">Arraste e solte sobre a imagem para confirmar.</span>
+              </div>
+              <div class="img-stage-wrap">
+                <div class="img-stage" id="imgStage">
+                  <img id="imgPreviewEl" alt="Documento de imagem" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="selectionsRightCard">
+            <div class="toolbar-row" style="justify-content:space-between">
+              <h3 style="margin:0">Seleções salvas (<span id="selCount">0</span>)</h3>
+              <button class="btn sm danger" id="btnClearAllSelections">Limpar todas</button>
+            </div>
+
+            <div id="selectionsList"></div>
+
+            <div class="field-group" style="margin-top:10px">
+              <label>Observações gerais / instrução para as seleções</label>
+              <textarea id="selObsInput" rows="2" placeholder="Observações sobre as áreas selecionadas, posições, conversões ou regras..."></textarea>
+            </div>
+
+            <div class="toolbar-row" style="margin-bottom:8px">
+              <button type="button" class="btn primary" id="btnSendSelectionsAi" style="flex:1">Enviar seleções para IA</button>
+              <button type="button" class="btn sm" id="btnClearSelChat">Limpar chat</button>
+            </div>
+
+            <div id="selQuestionsContainer"></div>
+            <div class="chat-log" id="selChatLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== BRENDI ==================== -->
+      <section class="page" id="page-brendi">
+        <div class="page-header">
+          <div>
+            <h2>Integração Brendi</h2>
+            <p class="page-sub">Sincronização automática de pedidos recebidos na plataforma Brendi.</p>
+          </div>
+        </div>
+        <div class="card">
+          <button class="btn primary" id="btnSyncBrendi">Sincronizar pedidos agora</button>
+          <pre id="brendiResult" style="margin-top:12px;font-size:12px;background:var(--surface-2);padding:12px;border-radius:var(--radius-sm);overflow:auto"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL DETALHADO: INSUMO ==================== -->
+  <div class="modal-backdrop" id="modalInsumo">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalInsumoTitle">Ficha de Cadastro de Insumo</h3>
+        <button type="button" class="btn sm" data-close-modal="modalInsumo">✕</button>
+      </div>
+      <input type="hidden" id="insEditIdx" />
+
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label>Nome do insumo *</label>
+          <input type="text" id="insNome" placeholder="Ex.: Pão brioche selado" />
+        </div>
+        <div class="field-group">
+          <label>Código / SKU (opcional)</label>
+          <input type="text" id="insCodigo" placeholder="Ex.: INS-001" />
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field-group">
+          <label>Categoria</label>
+          <input type="text" id="insCategoria" list="listInsumoCats" placeholder="Ex.: Pães, Carnes, Molhos" />
+          <datalist id="listInsumoCats">
+            <option value="Pães & Massas"></option>
+            <option value="Carnes & Proteínas"></option>
+            <option value="Laticínios & Frios"></option>
+            <option value="Hortifruti"></option>
+            <option value="Molhos & Temperos"></option>
+            <option value="Bebidas"></option>
+            <option value="Embalagens & Descartáveis"></option>
+          </datalist>
+        </div>
+        <div class="field-group">
+          <label>Marca / Padrão</label>
+          <input type="text" id="insMarca" placeholder="Ex.: Heinz, Sadia..." />
+        </div>
+        <div class="field-group">
+          <label>Situação no Estoque</label>
+          <select id="insStatusFalta">
+            <option value="disponivel">Disponível em estoque</option>
+            <option value="falta">Em falta (zerar saldo)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field-group">
+          <label>Saldo atual</label>
+          <input type="number" step="any" id="insSaldo" value="0" />
+        </div>
+        <div class="field-group">
+          <label>Unidade de controle</label>
+          <select id="insUn">
+            <option value="un">un (unidade)</option>
+            <option value="g">g (gramas)</option>
+            <option value="kg">kg (quilogramas)</option>
+            <option value="ml">ml (mililitros)</option>
+            <option value="l">l (litros)</option>
+            <option value="cx">cx (caixa/pacote)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Estoque mínimo ideal</label>
+          <input type="number" step="any" id="insMinimo" value="0" />
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field-group">
+          <label>Custo unitário (R$)</label>
+          <input type="number" step="any" id="insCusto" value="0" />
+        </div>
+        <div class="field-group">
+          <label>Fator embalagem (opcional)</label>
+          <input type="text" id="insEmbalagem" placeholder="Ex.: Pacote c/ 12 un" />
+        </div>
+        <div class="field-group">
+          <label>Validade / Lote</label>
+          <input type="date" id="insValidade" />
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label>Fornecedor principal</label>
+          <input type="text" id="insFornecedor" placeholder="Ex.: Atacadão / Distribuidora" />
+        </div>
+        <div class="field-group">
+          <label>Local de armazenamento</label>
+          <input type="text" id="insLocal" placeholder="Ex.: Freezer 01, Prateleira Seca B" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Observações técnicas / conservação</label>
+        <textarea id="insObs" rows="2" placeholder="Ex.: Manter refrigerado entre 2°C e 5°C. Comprar sempre às terças."></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="modalInsumo">Cancelar</button>
+        <button type="button" class="btn primary" id="btnSaveInsumoModal">Salvar insumo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DETALHADO: PRODUTO & FICHA TÉCNICA ==================== -->
+  <div class="modal-backdrop" id="modalReceita">
+    <div class="modal-box" style="max-width:720px">
+      <div class="modal-header">
+        <h3 id="modalReceitaTitle">Ficha Técnica do Produto</h3>
+        <button type="button" class="btn sm" data-close-modal="modalReceita">✕</button>
+      </div>
+      <input type="hidden" id="recEditIdx" />
+
+      <div class="form-grid-3">
+        <div class="field-group" style="grid-column: span 2">
+          <label>Nome do produto *</label>
+          <input type="text" id="recNome" placeholder="Ex.: X-Burger Duplo Bacon" />
+        </div>
+        <div class="field-group">
+          <label>Código / PDV</label>
+          <input type="text" id="recCodigo" placeholder="Ex.: LANCHE-01" />
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field-group">
+          <label>Categoria do cardápio</label>
+          <input type="text" id="recCategoria" list="listProdCats" placeholder="Ex.: Hambúrgueres, Combos" />
+          <datalist id="listProdCats">
+            <option value="Hambúrgueres"></option>
+            <option value="Porções & Acompanhamentos"></option>
+            <option value="Bebidas"></option>
+            <option value="Combos"></option>
+            <option value="Sobremesas"></option>
+          </datalist>
+        </div>
+        <div class="field-group">
+          <label>Preço de venda (R$) *</label>
+          <input type="number" step="any" id="recPreco" value="0" />
+        </div>
+        <div class="field-group">
+          <label>Rendimento / Porção</label>
+          <input type="text" id="recRendimento" placeholder="Ex.: 1 lanche (~320g)" />
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field-group">
+          <label>Tempo de preparo (min)</label>
+          <input type="number" id="recTempo" placeholder="Ex.: 12" />
+        </div>
+        <div class="field-group">
+          <label>Custos extras / embalagem (R$)</label>
+          <input type="number" step="any" id="recCustoExtra" value="0" />
+        </div>
+        <div class="field-group">
+          <label>Status no cardápio</label>
+          <select id="recAtivo">
+            <option value="ativo">Ativo para venda</option>
+            <option value="pausado">Pausado / Indisponível</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card" style="background:var(--surface-2);padding:14px;margin-top:4px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong style="font-size:13.5px">Composição de Insumos (Ficha Técnica)</strong>
+          <span id="recResumoCustoLive" class="badge info">Custo insumos: R$ 0,00 | Margem: 0%</span>
+        </div>
+        <div class="form-grid-2" style="grid-template-columns:2.2fr 1fr 0.9fr auto;align-items:end;gap:8px">
+          <div>
+            <label style="font-size:11px;font-weight:700">Insumo</label>
+            <select id="recAddInsSelect"></select>
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:700">Quantidade</label>
+            <input type="number" step="any" id="recAddInsQtd" value="1" />
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:700">Unidade</label>
+            <input type="text" id="recAddInsUn" value="un" />
+          </div>
+          <button type="button" class="btn sm primary" id="btnAddInsToRec">+ Incluir</button>
+        </div>
+        <div id="recDraftInsumosList" style="margin-top:10px;font-size:12.5px"></div>
+      </div>
+
+      <div class="field-group">
+        <label>Modo de preparo / Padrão de montagem</label>
+        <textarea id="recModoPreparo" rows="3" placeholder="Descreva a ordem de montagem, temperatura da chapa, gramatura e observações para a cozinha..."></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="modalReceita">Cancelar</button>
+        <button type="button" class="btn primary" id="btnSaveReceitaModal">Salvar ficha técnica</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DETALHADO: LANÇAR MOVIMENTO DE CAIXA ==================== -->
+  <div class="modal-backdrop" id="modalCaixa">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalCaixaTitle">Lançar Movimento de Caixa</h3>
+        <button type="button" class="btn sm" data-close-modal="modalCaixa">✕</button>
+      </div>
+      <input type="hidden" id="cxEditIdx" />
+
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label>Tipo de movimentação *</label>
+          <select id="cxTipo">
+            <option value="venda">Venda (Entrada)</option>
+            <option value="entrada">Entrada avulsa</option>
+            <option value="suprimento">Suprimento de troco</option>
+            <option value="abertura">Abertura de caixa</option>
+            <option value="saida">Saída / Pagamento</option>
+            <option value="despesa">Despesa operacional</option>
+            <option value="sangria">Sangria / Retirada</option>
+            <option value="fechamento">Fechamento de caixa</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Forma de pagamento *</label>
+          <select id="cxForma">
+            <option value="pix">Pix</option>
+            <option value="dinheiro">Dinheiro</option>
+            <option value="credito">Cartão de Crédito</option>
+            <option value="debito">Cartão de Débito</option>
+            <option value="outros">Outros / Transferência</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label>Categoria financeira</label>
+          <input type="text" id="cxCategoria" list="listCaixaCats" placeholder="Ex.: Vendas Balcão, Delivery, Compra Insumos" />
+          <datalist id="listCaixaCats">
+            <option value="Vendas Balcão"></option>
+            <option value="Delivery / Brendi"></option>
+            <option value="Compra de Insumos"></option>
+            <option value="Pagamento Fornecedor"></option>
+            <option value="Taxa / Entrega"></option>
+            <option value="Fundo de Troco"></option>
+            <option value="Retirada / Sangria"></option>
+          </datalist>
+        </div>
+        <div class="field-group">
+          <label>Valor (R$) *</label>
+          <input type="number" step="any" id="cxValor" placeholder="0.00" />
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label>Cliente / Fornecedor / Origem</label>
+          <input type="text" id="cxOrigem" placeholder="Ex.: Pedido #104, Atacadão, Operador..." />
+        </div>
+        <div class="field-group">
+          <label>Data e Hora do lançamento</label>
+          <input type="datetime-local" id="cxDataHora" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Descrição detalhada *</label>
+        <input type="text" id="cxDesc" placeholder="Ex.: Fechamento turno noite / Compra emergencial de pão" />
+      </div>
+
+      <div class="field-group">
+        <label>Observações / Comprovante</label>
+        <textarea id="cxObs" rows="2" placeholder="Número de nota, identificador Pix ou observação adicional..."></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="modalCaixa">Cancelar</button>
+        <button type="button" class="btn primary" id="btnSaveCaixaModal">Salvar lançamento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDITAR SELEÇÃO EM LOTE ==================== -->
+  <div class="modal-backdrop" id="modalEditarSelecao">
+    <div class="modal-box" style="max-width:480px">
+      <div class="modal-header">
+        <h3 id="modalLoteTitle">Editar Seleção em Lote</h3>
+        <button type="button" class="btn sm" data-close-modal="modalEditarSelecao">✕</button>
+      </div>
+      <input type="hidden" id="loteContexto" />
+      <p id="modalLoteDesc" style="font-size:13px;color:var(--muted);margin-top:0"></p>
+
+      <div class="field-group">
+        <label>Campo que deseja alterar</label>
+        <select id="loteCampo"></select>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label>Operação</label>
+          <select id="loteOperacao">
+            <option value="aumentar_fixo">+ Aumentar valor fixo</option>
+            <option value="diminuir_fixo">- Diminuir valor fixo</option>
+            <option value="aumentar_pct">+ Aumentar porcentagem (%)</option>
+            <option value="diminuir_pct">- Diminuir porcentagem (%)</option>
+            <option value="definir">= Definir valor exato</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Valor do ajuste</label>
+          <input type="number" step="any" id="loteValor" placeholder="Ex.: 5 ou 10" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="modalEditarSelecao">Cancelar</button>
+        <button type="button" class="btn primary" id="btnAplicarLote">Aplicar alteração</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'estoque_caixa_estado_v5';
+    const SELECTION_TYPES = [
+      { nome: 'Insumos', cor: '#c2410c' },
+      { nome: 'Custo unitário', cor: '#1d4ed8' },
+      { nome: 'Preço pago', cor: '#7c3aed' },
+      { nome: 'Unidade de uso', cor: '#0891b2' },
+      { nome: 'Unidade de compra', cor: '#4f46e5' },
+      { nome: 'Quantidade / Embalagem', cor: '#d97706' },
+      { nome: 'Produto / Preço', cor: '#db2777' },
+      { nome: 'Movimento de caixa', cor: '#047857' },
+      { nome: 'Outro', cor: '#64748b' },
+    ];
+
+    function getTypeColor(tipo) {
+      return (SELECTION_TYPES.find(t => t.nome === tipo) || { cor: '#c2410c' }).cor;
+    }
+
+    function populateTypeSelects() {
+      const html = SELECTION_TYPES.map(t => `<option value="${esc(t.nome)}">Tipo: ${esc(t.nome)}</option>`).join('');
+      ['newSheetSelType', 'newPdfSelType', 'newImgSelType'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+      });
+    }
+
+    const DEFAULT_STATE = {
+      theme: 'light',
+      insumos: [
+        {
+          id: 'ins-1',
+          codigo: 'INS-001',
+          nome: 'Pão brioche',
+          categoria: 'Pães & Massas',
+          marca: 'Padaria Central',
+          saldo: 40,
+          un: 'un',
+          custo: 1.45,
+          minimo: 20,
+          embalagem: 'Pacote c/ 12 un',
+          validade: '',
+          fornecedor: 'Padaria Central',
+          local: 'Prateleira Seca A',
+          obs: 'Receber sempre fresco pela manhã.',
+        },
+        {
+          id: 'ins-2',
+          codigo: 'INS-002',
+          nome: 'Carne bovina blend',
+          categoria: 'Carnes & Proteínas',
+          marca: 'Frigorífico Vale',
+          saldo: 5000,
+          un: 'g',
+          custo: 0.042,
+          minimo: 2000,
+          embalagem: 'Caixa 5 kg',
+          validade: '',
+          fornecedor: 'Açougue Paulista',
+          local: 'Freezer 01',
+          obs: 'Porcionar em discos de 150g.',
+        },
+        {
+          id: 'ins-3',
+          codigo: 'INS-003',
+          nome: 'Queijo cheddar fatiado',
+          categoria: 'Laticínios & Frios',
+          marca: 'Polenghi',
+          saldo: 1200,
+          un: 'g',
+          custo: 0.055,
+          minimo: 500,
+          embalagem: 'Barra 2,2 kg',
+          validade: '',
+          fornecedor: 'Laticínios Vale',
+          local: 'Geladeira 02',
+          obs: '',
+        },
+        {
+          id: 'ins-4',
+          codigo: 'INS-004',
+          nome: 'Bacon fatiado defumado',
+          categoria: 'Carnes & Proteínas',
+          marca: 'Sadia',
+          saldo: 0,
+          un: 'g',
+          custo: 0.048,
+          minimo: 1000,
+          embalagem: 'Pacote 1 kg',
+          validade: '',
+          fornecedor: 'Distribuidora Frios',
+          local: 'Geladeira 01',
+          obs: 'Item em falta — priorizar compra.',
+        },
+      ],
+      receitas: [
+        {
+          id: 'rec-1',
+          codigo: 'PDV-01',
+          nome: 'X-Burger Clássico',
+          categoria: 'Hambúrgueres',
+          preco: 28.0,
+          rendimento: '1 lanche (~310g)',
+          tempo: 10,
+          custoExtra: 1.20,
+          ativo: 'ativo',
+          modoPreparo: 'Selar o pão brioche na manteiga. Grelhar o blend de 150g por 3 min de cada lado, adicionar cheddar e abafar por 30s.',
+          insumos: [
+            { nome: 'Pão brioche', qtd: 1, un: 'un' },
+            { nome: 'Carne bovina blend', qtd: 150, un: 'g' },
+            { nome: 'Queijo cheddar fatiado', qtd: 40, un: 'g' },
+          ],
+        },
+      ],
+      caixa: [
+        {
+          id: 'cx-1',
+          data: new Date().toISOString(),
+          tipo: 'abertura',
+          categoria: 'Fundo de Troco',
+          desc: 'Abertura inicial de caixa',
+          forma: 'dinheiro',
+          origem: 'Operador Caixa',
+          obs: 'Troco conferido na abertura.',
+          valor: 100,
+        },
+      ],
+    };
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          theme: parsed.theme || 'light',
+          insumos: Array.isArray(parsed.insumos) ? parsed.insumos : [],
+          receitas: Array.isArray(parsed.receitas) ? parsed.receitas : [],
+          caixa: Array.isArray(parsed.caixa) ? parsed.caixa : [],
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle('dark', state.theme === 'dark');
+      document.getElementById('themeLabel').textContent = state.theme === 'dark' ? 'Escuro' : 'Claro';
+    }
+
+    /* ---------- SELEÇÃO EM LOTE (CHECKBOXES) ---------- */
+    const selectedInsumoIds = new Set();
+    const selectedProdutoIds = new Set();
+    const selectedCaixaIds = new Set();
+
+    function updateBatchBars() {
+      // Insumos
+      const cIns = selectedInsumoIds.size;
+      document.getElementById('countSelInsumos').textContent = cIns;
+      document.getElementById('btnEditarSelecaoInsumos').disabled = cIns === 0;
+      document.getElementById('batchInsumosLabel').textContent = `${cIns} insumo(s) selecionado(s)`;
+      document.getElementById('batchBarInsumos').classList.toggle('visible', cIns > 0);
+
+      // Produtos
+      const cProd = selectedProdutoIds.size;
+      document.getElementById('countSelProdutos').textContent = cProd;
+      document.getElementById('btnEditarSelecaoProdutos').disabled = cProd === 0;
+      document.getElementById('batchProdutosLabel').textContent = `${cProd} produto(s) selecionado(s)`;
+      document.getElementById('batchBarProdutos').classList.toggle('visible', cProd > 0);
+
+      // Caixa
+      const cCx = selectedCaixaIds.size;
+      document.getElementById('countSelCaixa').textContent = cCx;
+      document.getElementById('btnEditarSelecaoCaixa').disabled = cCx === 0;
+      document.getElementById('batchCaixaLabel').textContent = `${cCx} lançamento(s) selecionado(s)`;
+      document.getElementById('batchBarCaixa').classList.toggle('visible', cCx > 0);
+    }
+
+    window.toggleSelectInsumo = (id, checked) => {
+      if (checked) selectedInsumoIds.add(id);
+      else selectedInsumoIds.delete(id);
+      renderEstoque();
+      updateBatchBars();
+    };
+
+    window.toggleSelectProduto = (id, checked) => {
+      if (checked) selectedProdutoIds.add(id);
+      else selectedProdutoIds.delete(id);
+      renderReceitas();
+      updateBatchBars();
+    };
+
+    window.toggleSelectCaixa = (id, checked) => {
+      if (checked) selectedCaixaIds.add(id);
+      else selectedCaixaIds.delete(id);
+      renderCaixa();
+      updateBatchBars();
+    };
+
+    document.getElementById('btnLimparSelInsumos').addEventListener('click', () => {
+      selectedInsumoIds.clear();
+      renderEstoque();
+      updateBatchBars();
+    });
+    document.getElementById('btnLimparSelProdutos').addEventListener('click', () => {
+      selectedProdutoIds.clear();
+      renderReceitas();
+      updateBatchBars();
+    });
+    document.getElementById('btnLimparSelCaixa').addEventListener('click', () => {
+      selectedCaixaIds.clear();
+      renderCaixa();
+      updateBatchBars();
+    });
+
+    function abrirModalLote(contexto) {
+      document.getElementById('loteContexto').value = contexto;
+      const campoSel = document.getElementById('loteCampo');
+      document.getElementById('loteValor').value = '';
+
+      if (contexto === 'insumos') {
+        document.getElementById('modalLoteTitle').textContent = `Editar ${selectedInsumoIds.size} Insumo(s) Selecionado(s)`;
+        document.getElementById('modalLoteDesc').textContent = 'Escolha o campo e informe o valor para aumentar ou diminuir em lote.';
+        campoSel.innerHTML = `
+          <option value="saldo">Saldo em estoque</option>
+          <option value="custo">Custo unitário (R$)</option>
+          <option value="minimo">Estoque mínimo</option>
+        `;
+      } else if (contexto === 'produtos') {
+        document.getElementById('modalLoteTitle').textContent = `Editar ${selectedProdutoIds.size} Produto(s) Selecionado(s)`;
+        document.getElementById('modalLoteDesc').textContent = 'Reajuste o preço de venda ou custo extra dos produtos marcados.';
+        campoSel.innerHTML = `
+          <option value="preco">Preço de venda (R$)</option>
+          <option value="custoExtra">Custos extras / embalagem (R$)</option>
+        `;
+      } else if (contexto === 'caixa') {
+        document.getElementById('modalLoteTitle').textContent = `Editar ${selectedCaixaIds.size} Lançamento(s) de Caixa`;
+        document.getElementById('modalLoteDesc').textContent = 'Ajuste o valor financeiro dos lançamentos marcados.';
+        campoSel.innerHTML = `
+          <option value="valor">Valor do lançamento (R$)</option>
+        `;
+      }
+      openModal('modalEditarSelecao');
+    }
+
+    document.getElementById('btnEditarSelecaoInsumos').addEventListener('click', () => abrirModalLote('insumos'));
+    document.getElementById('btnAbrirModalLoteInsumos').addEventListener('click', () => abrirModalLote('insumos'));
+    document.getElementById('btnEditarSelecaoProdutos').addEventListener('click', () => abrirModalLote('produtos'));
+    document.getElementById('btnAbrirModalLoteProdutos').addEventListener('click', () => abrirModalLote('produtos'));
+    document.getElementById('btnEditarSelecaoCaixa').addEventListener('click', () => abrirModalLote('caixa'));
+    document.getElementById('btnAbrirModalLoteCaixa').addEventListener('click', () => abrirModalLote('caixa'));
+
+    function calcularNovoNumero(atual, op, val) {
+      const a = Number(atual || 0);
+      const v = Number(val || 0);
+      let res = a;
+      if (op === 'aumentar_fixo') res = a + v;
+      else if (op === 'diminuir_fixo') res = a - v;
+      else if (op === 'aumentar_pct') res = a * (1 + v / 100);
+      else if (op === 'diminuir_pct') res = a * (1 - v / 100);
+      else if (op === 'definir') res = v;
+      return Math.max(0, +res.toFixed(4));
+    }
+
+    document.getElementById('btnAplicarLote').addEventListener('click', () => {
+      const ctx = document.getElementById('loteContexto').value;
+      const campo = document.getElementById('loteCampo').value;
+      const op = document.getElementById('loteOperacao').value;
+      const val = parseFloat(document.getElementById('loteValor').value);
+      if (isNaN(val)) return;
+
+      if (ctx === 'insumos') {
+        state.insumos.forEach(item => {
+          if (selectedInsumoIds.has(item.id)) {
+            item[campo] = calcularNovoNumero(item[campo], op, val);
+          }
+        });
+      } else if (ctx === 'produtos') {
+        state.receitas.forEach(item => {
+          if (selectedProdutoIds.has(item.id)) {
+            item[campo] = calcularNovoNumero(item[campo], op, val);
+          }
+        });
+      } else if (ctx === 'caixa') {
+        state.caixa.forEach(item => {
+          if (selectedCaixaIds.has(item.id)) {
+            item[campo] = calcularNovoNumero(item[campo], op, val);
+          }
+        });
+      }
+      closeModal('modalEditarSelecao');
+      saveState();
+    });
+
+    /* ---------- AJUSTE RÁPIDO (+/-) NO ESTOQUE ---------- */
+    window.ajustarSaldoRapido = (id, delta) => {
+      const item = state.insumos.find(i => i.id === id);
+      if (!item) return;
+      item.saldo = Math.max(0, +(Number(item.saldo || 0) + delta).toFixed(4));
+      saveState();
+    };
+
+    /* ---------- NAVEGAÇÃO E MODAIS ---------- */
+    function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+    function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(bd => {
+      bd.addEventListener('click', e => { if (e.target === bd) bd.classList.remove('open'); });
+    });
+
+    const sidebarEl = document.getElementById('sidebar');
+    const backdropEl = document.getElementById('sidebarBackdrop');
+    function toggleDrawer(open) {
+      sidebarEl.classList.toggle('open', open);
+      backdropEl.classList.toggle('open', open);
+    }
+    document.getElementById('btnOpenDrawer').addEventListener('click', () => toggleDrawer(true));
+    backdropEl.addEventListener('click', () => toggleDrawer(false));
+
+    window.irParaPagina = target => {
+      document.querySelectorAll('.nav-btn[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === target));
+      document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + target));
+      toggleDrawer(false);
+    };
+
+    document.querySelectorAll('.nav-btn[data-page]').forEach(btn => {
+      btn.addEventListener('click', () => irParaPagina(btn.dataset.page));
+    });
+
+    document.getElementById('btnToggleTheme').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    });
+
+    /* ---------- BACKUP E CSV ---------- */
+    document.getElementById('btnExportBackup').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `backup-gestor-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    });
+    document.getElementById('btnImportBackup').addEventListener('click', () => {
+      document.getElementById('backupFileInput').click();
+    });
+    document.getElementById('backupFileInput').addEventListener('change', async e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        const data = JSON.parse(await f.text());
+        state = { ...structuredClone(DEFAULT_STATE), ...data };
+        applyTheme();
+        saveState();
+      } catch {}
+    });
+
+    function downloadCsv(filename, rows) {
+      const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+    document.getElementById('btnCsvEstoque').addEventListener('click', () => {
+      downloadCsv('estoque.csv', [
+        ['Codigo', 'Insumo', 'Categoria', 'Marca', 'Saldo', 'Unidade', 'Custo Unitario', 'Minimo', 'Fornecedor', 'Local', 'Observacoes'],
+        ...state.insumos.map(i => [i.codigo || '', i.nome, i.categoria || '', i.marca || '', i.saldo, i.un, i.custo, i.minimo, i.fornecedor || '', i.local || '', i.obs || '']),
+      ]);
+    });
+    document.getElementById('btnCsvCaixa').addEventListener('click', () => {
+      downloadCsv('caixa.csv', [
+        ['Data', 'Tipo', 'Categoria', 'Descricao', 'Forma', 'Origem', 'Valor', 'Observacoes'],
+        ...state.caixa.map(c => [c.data, c.tipo, c.categoria || '', c.desc, c.forma, c.origem || '', c.valor, c.obs || '']),
+      ]);
+    });
+
+    /* ---------- CRUD INSUMOS (DISPONÍVEL E EM FALTA) ---------- */
+    function abrirModalNovoInsumo(emFalta = false) {
+      document.getElementById('modalInsumoTitle').textContent = emFalta ? 'Cadastrar Insumo em Falta' : 'Cadastrar Novo Insumo';
+      document.getElementById('insEditIdx').value = '';
+      document.getElementById('insNome').value = '';
+      document.getElementById('insCodigo').value = '';
+      document.getElementById('insCategoria').value = '';
+      document.getElementById('insMarca').value = '';
+      document.getElementById('insStatusFalta').value = emFalta ? 'falta' : 'disponivel';
+      document.getElementById('insSaldo').value = emFalta ? '0' : '1';
+      document.getElementById('insUn').value = 'un';
+      document.getElementById('insCusto').value = '0';
+      document.getElementById('insMinimo').value = emFalta ? '1' : '0';
+      document.getElementById('insEmbalagem').value = '';
+      document.getElementById('insValidade').value = '';
+      document.getElementById('insFornecedor').value = '';
+      document.getElementById('insLocal').value = '';
+      document.getElementById('insObs').value = '';
+      openModal('modalInsumo');
+    }
+
+    document.getElementById('btnNovoInsumo').addEventListener('click', () => abrirModalNovoInsumo(false));
+    document.getElementById('btnNovoInsumoFalta').addEventListener('click', () => abrirModalNovoInsumo(true));
+    document.getElementById('btnNovoInsumoFaltaInline').addEventListener('click', () => abrirModalNovoInsumo(true));
+
+    document.getElementById('insStatusFalta').addEventListener('change', e => {
+      if (e.target.value === 'falta') {
+        document.getElementById('insSaldo').value = '0';
+      } else if (Number(document.getElementById('insSaldo').value) <= 0) {
+        document.getElementById('insSaldo').value = '1';
+      }
+    });
+
+    window.editarInsumoById = id => {
+      const idx = state.insumos.findIndex(x => x.id === id);
+      const item = state.insumos[idx];
+      if (!item) return;
+      document.getElementById('modalInsumoTitle').textContent = 'Editar Ficha do Insumo';
+      document.getElementById('insEditIdx').value = String(idx);
+      document.getElementById('insNome').value = item.nome || '';
+      document.getElementById('insCodigo').value = item.codigo || '';
+      document.getElementById('insCategoria').value = item.categoria || '';
+      document.getElementById('insMarca').value = item.marca || '';
+      document.getElementById('insStatusFalta').value = Number(item.saldo || 0) <= 0 ? 'falta' : 'disponivel';
+      document.getElementById('insSaldo').value = item.saldo ?? 0;
+      document.getElementById('insUn').value = item.un || 'un';
+      document.getElementById('insCusto').value = item.custo ?? 0;
+      document.getElementById('insMinimo').value = item.minimo ?? 0;
+      document.getElementById('insEmbalagem').value = item.embalagem || '';
+      document.getElementById('insValidade').value = item.validade || '';
+      document.getElementById('insFornecedor').value = item.fornecedor || '';
+      document.getElementById('insLocal').value = item.local || '';
+      document.getElementById('insObs').value = item.obs || '';
+      openModal('modalInsumo');
+    };
+
+    document.getElementById('btnSaveInsumoModal').addEventListener('click', () => {
+      const nome = document.getElementById('insNome').value.trim();
+      if (!nome) return;
+      const statusFalta = document.getElementById('insStatusFalta').value;
+      let saldo = parseFloat(document.getElementById('insSaldo').value || '0') || 0;
+      if (statusFalta === 'falta') saldo = 0;
+
+      const idxRaw = document.getElementById('insEditIdx').value;
+      const payload = {
+        id: idxRaw !== '' ? (state.insumos[Number(idxRaw)]?.id || 'ins-' + Date.now()) : ('ins-' + Date.now()),
+        codigo: document.getElementById('insCodigo').value.trim(),
+        nome,
+        categoria: document.getElementById('insCategoria').value.trim(),
+        marca: document.getElementById('insMarca').value.trim(),
+        saldo,
+        un: (document.getElementById('insUn').value || 'un').trim(),
+        custo: parseFloat(document.getElementById('insCusto').value || '0') || 0,
+        minimo: parseFloat(document.getElementById('insMinimo').value || '0') || 0,
+        embalagem: document.getElementById('insEmbalagem').value.trim(),
+        validade: document.getElementById('insValidade').value,
+        fornecedor: document.getElementById('insFornecedor').value.trim(),
+        local: document.getElementById('insLocal').value.trim(),
+        obs: document.getElementById('insObs').value.trim(),
+      };
+
+      if (idxRaw !== '') state.insumos[Number(idxRaw)] = payload;
+      else state.insumos.push(payload);
+
+      closeModal('modalInsumo');
+      saveState();
+    });
+
+    window.excluirInsumoById = id => {
+      state.insumos = state.insumos.filter(i => i.id !== id);
+      selectedInsumoIds.delete(id);
+      saveState();
+    };
+
+    /* ---------- CRUD PRODUTOS & FICHAS TÉCNICAS ---------- */
+    let recDraftInsumos = [];
+
+    function calcularCustoReceita(insumosLista, custoExtra = 0) {
+      let total = Number(custoExtra || 0);
+      for (const comp of (insumosLista || [])) {
+        const ins = state.insumos.find(i => i.nome.toLowerCase() === String(comp.nome).toLowerCase());
+        if (ins) {
+          total += Number(comp.qtd || 0) * Number(ins.custo || 0);
+        }
+      }
+      return total;
+    }
+
+    function updateReceitaLiveMetrics() {
+      const preco = parseFloat(document.getElementById('recPreco').value || '0') || 0;
+      const extra = parseFloat(document.getElementById('recCustoExtra').value || '0') || 0;
+      const custoTotal = calcularCustoReceita(recDraftInsumos, extra);
+      const lucro = preco - custoTotal;
+      const margem = preco > 0 ? ((lucro / preco) * 100) : 0;
+      document.getElementById('recResumoCustoLive').textContent =
+        `Custo total: R$ ${custoTotal.toFixed(2)} | Lucro: R$ ${lucro.toFixed(2)} (${margem.toFixed(0)}%)`;
+    }
+
+    document.getElementById('recPreco').addEventListener('input', updateReceitaLiveMetrics);
+    document.getElementById('recCustoExtra').addEventListener('input', updateReceitaLiveMetrics);
+
+    function renderRecDraftInsumos() {
+      const box = document.getElementById('recDraftInsumosList');
+      if (!recDraftInsumos.length) {
+        box.innerHTML = '<span style="color:var(--muted)">Nenhum insumo vinculado a esta ficha ainda.</span>';
+        updateReceitaLiveMetrics();
+        return;
+      }
+      box.innerHTML = recDraftInsumos.map((item, i) => {
+        const insRef = state.insumos.find(x => x.nome.toLowerCase() === item.nome.toLowerCase());
+        const subCusto = insRef ? (Number(item.qtd || 0) * Number(insRef.custo || 0)) : 0;
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:5px">
+            <div>
+              <strong>${esc(item.nome)}</strong> — ${item.qtd} ${esc(item.un)}
+              <span style="color:var(--muted);font-size:11.5px;margin-left:6px">(Custo est.: R$ ${subCusto.toFixed(2)})</span>
+            </div>
+            <button type="button" class="btn xs danger" onclick="removeRecDraftIns(${i})">Remover</button>
+          </div>
+        `;
+      }).join('');
+      updateReceitaLiveMetrics();
+    }
+
+    window.removeRecDraftIns = i => {
+      recDraftInsumos.splice(i, 1);
+      renderRecDraftInsumos();
+    };
+
+    function fillReceitaModal(idx) {
+      const sel = document.getElementById('recAddInsSelect');
+      sel.innerHTML = state.insumos.map(i => `<option value="${esc(i.nome)}" data-un="${esc(i.un)}">${esc(i.nome)} (${esc(i.un)} - R$ ${Number(i.custo || 0).toFixed(2)})</option>`).join('');
+      sel.onchange = () => {
+        const opt = sel.selectedOptions[0];
+        if (opt?.dataset.un) document.getElementById('recAddInsUn').value = opt.dataset.un;
+      };
+      if (sel.selectedOptions[0]?.dataset.un) {
+        document.getElementById('recAddInsUn').value = sel.selectedOptions[0].dataset.un;
+      }
+
+      if (idx !== null && idx !== undefined && state.receitas[idx]) {
+        const r = state.receitas[idx];
+        document.getElementById('modalReceitaTitle').textContent = 'Editar Ficha Técnica';
+        document.getElementById('recEditIdx').value = String(idx);
+        document.getElementById('recNome').value = r.nome || '';
+        document.getElementById('recCodigo').value = r.codigo || '';
+        document.getElementById('recCategoria').value = r.categoria || '';
+        document.getElementById('recPreco').value = r.preco ?? 0;
+        document.getElementById('recRendimento').value = r.rendimento || '';
+        document.getElementById('recTempo').value = r.tempo ?? '';
+        document.getElementById('recCustoExtra').value = r.custoExtra ?? 0;
+        document.getElementById('recAtivo').value = r.ativo || 'ativo';
+        document.getElementById('recModoPreparo').value = r.modoPreparo || '';
+        recDraftInsumos = structuredClone(r.insumos || []);
+      } else {
+        document.getElementById('modalReceitaTitle').textContent = 'Nova Ficha Técnica';
+        document.getElementById('recEditIdx').value = '';
+        document.getElementById('recNome').value = '';
+        document.getElementById('recCodigo').value = '';
+        document.getElementById('recCategoria').value = '';
+        document.getElementById('recPreco').value = '0';
+        document.getElementById('recRendimento').value = '1 porção';
+        document.getElementById('recTempo').value = '';
+        document.getElementById('recCustoExtra').value = '0';
+        document.getElementById('recAtivo').value = 'ativo';
+        document.getElementById('recModoPreparo').value = '';
+        recDraftInsumos = [];
+      }
+      renderRecDraftInsumos();
+      openModal('modalReceita');
+    }
+
+    document.getElementById('btnNovaReceita').addEventListener('click', () => fillReceitaModal(null));
+    window.editarReceitaById = id => {
+      const idx = state.receitas.findIndex(r => r.id === id);
+      if (idx >= 0) fillReceitaModal(idx);
+    };
+    window.excluirReceitaById = id => {
+      state.receitas = state.receitas.filter(r => r.id !== id);
+      selectedProdutoIds.delete(id);
+      saveState();
+    };
+
+    document.getElementById('btnAddInsToRec').addEventListener('click', () => {
+      const nome = document.getElementById('recAddInsSelect').value;
+      const qtd = parseFloat(document.getElementById('recAddInsQtd').value || '0') || 0;
+      const un = (document.getElementById('recAddInsUn').value || 'un').trim();
+      if (!nome || qtd <= 0) return;
+      recDraftInsumos.push({ nome, qtd, un });
+      renderRecDraftInsumos();
+    });
+
+    document.getElementById('btnSaveReceitaModal').addEventListener('click', () => {
+      const nome = document.getElementById('recNome').value.trim();
+      if (!nome) return;
+      const idxRaw = document.getElementById('recEditIdx').value;
+      const recObj = {
+        id: idxRaw !== '' ? (state.receitas[Number(idxRaw)]?.id || 'rec-' + Date.now()) : ('rec-' + Date.now()),
+        codigo: document.getElementById('recCodigo').value.trim(),
+        nome,
+        categoria: document.getElementById('recCategoria').value.trim(),
+        preco: parseFloat(document.getElementById('recPreco').value || '0') || 0,
+        rendimento: document.getElementById('recRendimento').value.trim(),
+        tempo: parseInt(document.getElementById('recTempo').value || '0', 10) || 0,
+        custoExtra: parseFloat(document.getElementById('recCustoExtra').value || '0') || 0,
+        ativo: document.getElementById('recAtivo').value,
+        modoPreparo: document.getElementById('recModoPreparo').value.trim(),
+        insumos: structuredClone(recDraftInsumos),
+      };
+      if (idxRaw !== '') state.receitas[Number(idxRaw)] = recObj;
+      else state.receitas.push(recObj);
+      closeModal('modalReceita');
+      saveState();
+    });
+
+    /* ---------- CRUD CAIXA ---------- */
+    function toLocalDatetimeInput(isoStr) {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    document.getElementById('btnNovoMovCaixa').addEventListener('click', () => {
+      document.getElementById('modalCaixaTitle').textContent = 'Lançar Movimento de Caixa';
+      document.getElementById('cxEditIdx').value = '';
+      document.getElementById('cxTipo').value = 'venda';
+      document.getElementById('cxForma').value = 'pix';
+      document.getElementById('cxCategoria').value = '';
+      document.getElementById('cxValor').value = '';
+      document.getElementById('cxOrigem').value = '';
+      document.getElementById('cxDataHora').value = toLocalDatetimeInput();
+      document.getElementById('cxDesc').value = '';
+      document.getElementById('cxObs').value = '';
+      openModal('modalCaixa');
+    });
+
+    window.editarCaixaById = id => {
+      const idx = state.caixa.findIndex(c => c.id === id);
+      const m = state.caixa[idx];
+      if (!m) return;
+      document.getElementById('modalCaixaTitle').textContent = 'Editar Movimento de Caixa';
+      document.getElementById('cxEditIdx').value = String(idx);
+      document.getElementById('cxTipo').value = m.tipo || 'entrada';
+      document.getElementById('cxForma').value = m.forma || 'pix';
+      document.getElementById('cxCategoria').value = m.categoria || '';
+      document.getElementById('cxValor').value = m.valor ?? 0;
+      document.getElementById('cxOrigem').value = m.origem || '';
+      document.getElementById('cxDataHora').value = toLocalDatetimeInput(m.data);
+      document.getElementById('cxDesc').value = m.desc || '';
+      document.getElementById('cxObs').value = m.obs || '';
+      openModal('modalCaixa');
+    };
+
+    window.excluirCaixaById = id => {
+      state.caixa = state.caixa.filter(c => c.id !== id);
+      selectedCaixaIds.delete(id);
+      saveState();
+    };
+
+    document.getElementById('btnSaveCaixaModal').addEventListener('click', () => {
+      const tipo = document.getElementById('cxTipo').value;
+      const forma = document.getElementById('cxForma').value;
+      const categoria = document.getElementById('cxCategoria').value.trim();
+      const desc = (document.getElementById('cxDesc').value || 'Lançamento manual').trim();
+      const origem = document.getElementById('cxOrigem').value.trim();
+      const obs = document.getElementById('cxObs').value.trim();
+      const valor = parseFloat(document.getElementById('cxValor').value || '0') || 0;
+      const dtVal = document.getElementById('cxDataHora').value;
+      const dataIso = dtVal ? new Date(dtVal).toISOString() : new Date().toISOString();
+
+      const idxRaw = document.getElementById('cxEditIdx').value;
+      const movObj = {
+        id: idxRaw !== '' ? (state.caixa[Number(idxRaw)]?.id || 'cx-' + Date.now()) : ('cx-' + Date.now()),
+        data: dataIso,
+        tipo,
+        categoria,
+        desc,
+        forma,
+        origem,
+        obs,
+        valor,
+      };
+      if (idxRaw !== '') state.caixa[Number(idxRaw)] = movObj;
+      else state.caixa.push(movObj);
+
+      closeModal('modalCaixa');
+      saveState();
+    });
+
+    /* ---------- RENDERIZAÇÃO COM FILTROS E BUSCA ---------- */
+    ['searchInsumos', 'filterInsumoCat'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderEstoque);
+    });
+    ['searchProdutos', 'filterProdutoCat'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderReceitas);
+    });
+    ['searchCaixa', 'filterCaixaTipo', 'filterCaixaForma'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderCaixa);
+    });
+
+    function renderEstoque() {
+      const q = (document.getElementById('searchInsumos').value || '').toLowerCase().trim();
+      const catFilter = document.getElementById('filterInsumoCat').value;
+
+      // Atualiza select de categorias dinamicamente
+      const catSel = document.getElementById('filterInsumoCat');
+      const cats = [...new Set(state.insumos.map(i => i.categoria).filter(Boolean))].sort();
+      const curCat = catSel.value;
+      catSel.innerHTML = '<option value="">Todas as categorias</option>' +
+        cats.map(c => `<option value="${esc(c)}" ${c === curCat ? 'selected' : ''}>${esc(c)}</option>`).join('');
+
+      const filtrados = state.insumos.filter(i => {
+        if (catFilter && i.categoria !== catFilter) return false;
+        if (!q) return true;
+        const hay = `${i.nome} ${i.codigo || ''} ${i.categoria || ''} ${i.marca || ''} ${i.fornecedor || ''} ${i.local || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      const disponiveis = filtrados.filter(i => Number(i.saldo || 0) > 0);
+      const emFalta = filtrados.filter(i => Number(i.saldo || 0) <= 0);
+
+      document.getElementById('badgeCountDisponiveis').textContent = disponiveis.length;
+      document.getElementById('badgeCountFalta').textContent = emFalta.length;
+
+      // Tabela Superior: Disponíveis
+      document.getElementById('tabelaEstoqueDisponivel').innerHTML = disponiveis.length
+        ? disponiveis.map(i => {
+            const checked = selectedInsumoIds.has(i.id);
+            const baixo = Number(i.saldo) <= Number(i.minimo || 0);
+            return `
+              <tr class="${checked ? 'selected-row' : ''}">
+                <td><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSelectInsumo('${i.id}', this.checked)" /></td>
+                <td>
+                  <strong>${esc(i.nome)}</strong>
+                  ${i.codigo ? `<span class="mono" style="font-size:11px;color:var(--muted);margin-left:5px">[${esc(i.codigo)}]</span>` : ''}
+                  <div style="font-size:11.5px;color:var(--muted)">
+                    ${[i.categoria, i.marca, i.embalagem].filter(Boolean).map(esc).join(' • ') || 'Sem categoria'}
+                  </div>
+                </td>
+                <td>
+                  <span class="badge ${baixo ? 'warn' : 'ok'}">${i.saldo} ${esc(i.un)}</span>
+                </td>
+                <td>
+                  <div class="quick-stepper">
+                    <button type="button" title="Diminuir 1" onclick="ajustarSaldoRapido('${i.id}', -1)">−</button>
+                    <span>${i.saldo}</span>
+                    <button type="button" title="Aumentar 1" onclick="ajustarSaldoRapido('${i.id}', 1)">+</button>
+                  </div>
+                </td>
+                <td>${esc(i.un)}</td>
+                <td class="mono">R$ ${Number(i.custo || 0).toFixed(2)}</td>
+                <td>${i.minimo || 0} ${esc(i.un)}</td>
+                <td>
+                  <div>${esc(i.fornecedor || '-')}</div>
+                  ${i.local ? `<small style="color:var(--muted)">Local: ${esc(i.local)}</small>` : ''}
+                </td>
+                <td style="white-space:nowrap">
+                  <button class="btn xs" onclick="editarInsumoById('${i.id}')">Editar</button>
+                  <button class="btn xs danger" onclick="excluirInsumoById('${i.id}')">Excluir</button>
+                </td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="9" style="color:var(--muted);text-align:center;padding:18px">Nenhum insumo disponível encontrado para este filtro.</td></tr>';
+
+      // Tabela Inferior: Em Falta
+      document.getElementById('tabelaEstoqueFalta').innerHTML = emFalta.length
+        ? emFalta.map(i => {
+            const checked = selectedInsumoIds.has(i.id);
+            return `
+              <tr class="${checked ? 'selected-row' : ''}">
+                <td><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSelectInsumo('${i.id}', this.checked)" /></td>
+                <td>
+                  <strong>${esc(i.nome)}</strong>
+                  ${i.codigo ? `<span class="mono" style="font-size:11px;color:var(--muted);margin-left:5px">[${esc(i.codigo)}]</span>` : ''}
+                  <div style="font-size:11.5px;color:var(--muted)">
+                    ${[i.categoria, i.marca].filter(Boolean).map(esc).join(' • ') || 'Sem categoria'}
+                  </div>
+                </td>
+                <td><span class="badge danger">Em falta (0)</span></td>
+                <td>
+                  <button class="btn xs emerald" onclick="ajustarSaldoRapido('${i.id}', ${Math.max(1, Number(i.minimo || 1))})">+ Repor (${Math.max(1, Number(i.minimo || 1))})</button>
+                </td>
+                <td>${esc(i.un)}</td>
+                <td class="mono">R$ ${Number(i.custo || 0).toFixed(2)}</td>
+                <td>${i.minimo || 0} ${esc(i.un)}</td>
+                <td>
+                  <div>${esc(i.fornecedor || '-')}</div>
+                  ${i.obs ? `<small style="color:var(--muted)">${esc(i.obs)}</small>` : ''}
+                </td>
+                <td style="white-space:nowrap">
+                  <button class="btn xs" onclick="editarInsumoById('${i.id}')">Editar</button>
+                  <button class="btn xs danger" onclick="excluirInsumoById('${i.id}')">Excluir</button>
+                </td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="9" style="color:var(--muted);text-align:center;padding:18px">Nenhum insumo em falta no momento.</td></tr>';
+
+      // Select all checkboxes
+      const chkDisp = document.getElementById('chkAllDisponiveis');
+      chkDisp.checked = disponiveis.length > 0 && disponiveis.every(i => selectedInsumoIds.has(i.id));
+      chkDisp.onchange = e => {
+        disponiveis.forEach(i => e.target.checked ? selectedInsumoIds.add(i.id) : selectedInsumoIds.delete(i.id));
+        renderEstoque();
+        updateBatchBars();
+      };
+
+      const chkFalta = document.getElementById('chkAllFalta');
+      chkFalta.checked = emFalta.length > 0 && emFalta.every(i => selectedInsumoIds.has(i.id));
+      chkFalta.onchange = e => {
+        emFalta.forEach(i => e.target.checked ? selectedInsumoIds.add(i.id) : selectedInsumoIds.delete(i.id));
+        renderEstoque();
+        updateBatchBars();
+      };
+    }
+
+    function renderReceitas() {
+      const q = (document.getElementById('searchProdutos').value || '').toLowerCase().trim();
+      const catFilter = document.getElementById('filterProdutoCat').value;
+
+      const catSel = document.getElementById('filterProdutoCat');
+      const cats = [...new Set(state.receitas.map(r => r.categoria).filter(Boolean))].sort();
+      const curCat = catSel.value;
+      catSel.innerHTML = '<option value="">Todas as categorias</option>' +
+        cats.map(c => `<option value="${esc(c)}" ${c === curCat ? 'selected' : ''}>${esc(c)}</option>`).join('');
+
+      const filtrados = state.receitas.filter(r => {
+        if (catFilter && r.categoria !== catFilter) return false;
+        if (!q) return true;
+        const insStr = (r.insumos || []).map(x => x.nome).join(' ');
+        const hay = `${r.nome} ${r.codigo || ''} ${r.categoria || ''} ${insStr}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      const chkAllProd = document.getElementById('chkAllProdutos');
+      chkAllProd.checked = filtrados.length > 0 && filtrados.every(r => selectedProdutoIds.has(r.id));
+      chkAllProd.onchange = e => {
+        filtrados.forEach(r => e.target.checked ? selectedProdutoIds.add(r.id) : selectedProdutoIds.delete(r.id));
+        renderReceitas();
+        updateBatchBars();
+      };
+
+      document.getElementById('listaReceitas').innerHTML = filtrados.length
+        ? filtrados.map(r => {
+            const checked = selectedProdutoIds.has(r.id);
+            const custoProd = calcularCustoReceita(r.insumos, r.custoExtra);
+            const preco = Number(r.preco || 0);
+            const lucro = preco - custoProd;
+            const margem = preco > 0 ? ((lucro / preco) * 100) : 0;
+
+            return `
+              <div class="recipe-card ${checked ? 'selected-card' : ''}">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSelectProduto('${r.id}', this.checked)" />
+                      <div>
+                        <strong style="font-size:15px">${esc(r.nome)}</strong>
+                        ${r.codigo ? `<span class="mono" style="font-size:11px;color:var(--muted);margin-left:5px">[${esc(r.codigo)}]</span>` : ''}
+                        <div style="font-size:11.5px;color:var(--muted)">
+                          ${[r.categoria, r.rendimento, r.tempo ? r.tempo + ' min' : ''].filter(Boolean).map(esc).join(' • ')}
+                        </div>
+                      </div>
+                    </div>
+                    <span class="badge ${r.ativo === 'pausado' ? 'warn' : 'ok'}">${r.ativo === 'pausado' ? 'Pausado' : 'Ativo'}</span>
+                  </div>
+
+                  <div class="recipe-metrics" style="margin-bottom:10px">
+                    <div><small>Preço Venda</small><strong class="mono">R$ ${preco.toFixed(2)}</strong></div>
+                    <div><small>Custo Ficha</small><strong class="mono">R$ ${custoProd.toFixed(2)}</strong></div>
+                    <div><small>Margem</small><strong class="mono" style="color:${margem >= 40 ? 'var(--emerald)' : 'var(--amber)'}">${margem.toFixed(0)}%</strong></div>
+                  </div>
+
+                  <div style="font-size:12.5px;color:var(--text-2);margin-bottom:6px">
+                    <strong>Insumos:</strong>
+                    ${(r.insumos || []).length
+                      ? r.insumos.map(x => `${esc(x.nome)} (${x.qtd} ${esc(x.un)})`).join(' • ')
+                      : '<span style="color:var(--muted)">Nenhum insumo vinculado</span>'}
+                  </div>
+
+                  ${r.modoPreparo ? `<div style="font-size:12px;color:var(--muted);background:var(--surface-2);padding:7px 9px;border-radius:var(--radius-xs)"><strong>Preparo:</strong> ${esc(r.modoPreparo)}</div>` : ''}
+                </div>
+
+                <div style="display:flex;justify-content:flex-end;gap:6px;padding-top:8px;border-top:1px solid var(--border)">
+                  <button class="btn xs" onclick="editarReceitaById('${r.id}')">Editar ficha</button>
+                  <button class="btn xs danger" onclick="excluirReceitaById('${r.id}')">Excluir</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<div class="card" style="grid-column:1/-1;color:var(--muted);text-align:center;padding:24px">Nenhum produto encontrado.</div>';
+    }
+
+    function renderCaixa() {
+      const q = (document.getElementById('searchCaixa').value || '').toLowerCase().trim();
+      const tipoFilter = document.getElementById('filterCaixaTipo').value;
+      const formaFilter = document.getElementById('filterCaixaForma').value;
+
+      const entradas = state.caixa
+        .filter(m => !['saida', 'sangria', 'despesa'].includes(m.tipo))
+        .reduce((acc, m) => acc + Number(m.valor || 0), 0);
+      const saidas = state.caixa
+        .filter(m => ['saida', 'sangria', 'despesa'].includes(m.tipo))
+        .reduce((acc, m) => acc + Number(m.valor || 0), 0);
+      const saldoCaixa = entradas - saidas;
+
+      document.getElementById('caixaStats').innerHTML = `
+        <div class="stat-card emerald"><small>Total de Entradas</small><strong>R$ ${entradas.toFixed(2)}</strong></div>
+        <div class="stat-card danger"><small>Total de Saídas / Sangrias</small><strong>R$ ${saidas.toFixed(2)}</strong></div>
+        <div class="stat-card"><small>Saldo Atual em Caixa</small><strong>R$ ${saldoCaixa.toFixed(2)}</strong></div>
+        <div class="stat-card"><small>Total de Lançamentos</small><strong>${state.caixa.length}</strong></div>
+      `;
+
+      const filtrados = [...state.caixa].reverse().filter(m => {
+        if (tipoFilter && m.tipo !== tipoFilter) return false;
+        if (formaFilter && m.forma !== formaFilter) return false;
+        if (!q) return true;
+        const hay = `${m.desc} ${m.categoria || ''} ${m.origem || ''} ${m.obs || ''} ${m.valor}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      const chkAllCx = document.getElementById('chkAllCaixa');
+      chkAllCx.checked = filtrados.length > 0 && filtrados.every(m => selectedCaixaIds.has(m.id));
+      chkAllCx.onchange = e => {
+        filtrados.forEach(m => e.target.checked ? selectedCaixaIds.add(m.id) : selectedCaixaIds.delete(m.id));
+        renderCaixa();
+        updateBatchBars();
+      };
+
+      document.getElementById('tabelaCaixa').innerHTML = filtrados.length
+        ? filtrados.map(m => {
+            const checked = selectedCaixaIds.has(m.id);
+            const isSaida = ['saida', 'sangria', 'despesa'].includes(m.tipo);
+            return `
+              <tr class="${checked ? 'selected-row' : ''}">
+                <td><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSelectCaixa('${m.id}', this.checked)" /></td>
+                <td style="white-space:nowrap;font-size:12px">${new Date(m.data).toLocaleString('pt-BR')}</td>
+                <td><span class="badge ${isSaida ? 'danger' : 'ok'}">${esc(m.tipo)}</span></td>
+                <td>
+                  <strong>${esc(m.desc)}</strong>
+                  ${m.categoria ? `<div style="font-size:11.5px;color:var(--muted)">Categoria: ${esc(m.categoria)}</div>` : ''}
+                  ${m.obs ? `<div style="font-size:11px;color:var(--muted)">${esc(m.obs)}</div>` : ''}
+                </td>
+                <td><span class="badge neutral">${esc(m.forma)}</span></td>
+                <td>${esc(m.origem || '-')}</td>
+                <td class="mono" style="font-weight:700;color:${isSaida ? 'var(--danger)' : 'var(--emerald)'}">
+                  ${isSaida ? '−' : '+'} R$ ${Number(m.valor || 0).toFixed(2)}
+                </td>
+                <td style="white-space:nowrap">
+                  <button class="btn xs" onclick="editarCaixaById('${m.id}')">Editar</button>
+                  <button class="btn xs danger" onclick="excluirCaixaById('${m.id}')">Excluir</button>
+                </td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="8" style="color:var(--muted);text-align:center;padding:18px">Nenhum lançamento encontrado para este filtro.</td></tr>';
+    }
+
+    function renderAll() {
+      const emFalta = state.insumos.filter(i => Number(i.saldo || 0) <= 0);
+      const baixos = state.insumos.filter(i => Number(i.saldo || 0) > 0 && Number(i.saldo) <= Number(i.minimo || 0));
+      const alertasTotais = [...emFalta, ...baixos];
+
+      const navBadge = document.getElementById('navFaltaBadge');
+      if (emFalta.length > 0) {
+        navBadge.style.display = 'inline-block';
+        navBadge.textContent = emFalta.length;
+      } else {
+        navBadge.style.display = 'none';
+      }
+
+      const saldoCaixa = state.caixa.reduce((acc, m) => {
+        const v = Number(m.valor || 0);
+        return ['saida', 'sangria', 'despesa'].includes(m.tipo) ? acc - v : acc + v;
+      }, 0);
+
+      document.getElementById('painelStats').innerHTML = `
+        <div class="stat-card"><small>Insumos Cadastrados</small><strong>${state.insumos.length}</strong><div class="stat-foot">${state.insumos.length - emFalta.length} disponíveis</div></div>
+        <div class="stat-card danger"><small>Insumos em Falta</small><strong>${emFalta.length}</strong><div class="stat-foot">${baixos.length} em estoque mínimo</div></div>
+        <div class="stat-card amber"><small>Produtos / Fichas</small><strong>${state.receitas.length}</strong><div class="stat-foot">Cardápio técnico</div></div>
+        <div class="stat-card emerald"><small>Saldo Estimado de Caixa</small><strong>R$ ${saldoCaixa.toFixed(2)}</strong><div class="stat-foot">${state.caixa.length} lançamentos</div></div>
+      `;
+
+      document.getElementById('alertasEstoque').innerHTML = alertasTotais.length
+        ? '<ul style="margin:0;padding-left:18px;display:grid;gap:6px">' + alertasTotais.map(i => {
+            const zerado = Number(i.saldo || 0) <= 0;
+            return `<li>
+              <span class="badge ${zerado ? 'danger' : 'warn'}" style="margin-right:6px">${zerado ? 'EM FALTA' : 'BAIXO'}</span>
+              <strong>${esc(i.nome)}</strong>: ${i.saldo} ${esc(i.un)} (mínimo: ${i.minimo} ${esc(i.un)})
+            </li>`;
+          }).join('') + '</ul>'
+        : '<p style="color:var(--muted);margin:0">Todos os insumos estão com estoque regular.</p>';
+
+      renderEstoque();
+      renderReceitas();
+      renderCaixa();
+      updateBatchBars();
+
+      const compras = state.insumos.filter(i => Number(i.saldo || 0) <= Number(i.minimo || 0));
+      document.getElementById('tabelaCompras').innerHTML = compras.length
+        ? compras.map(i => {
+            const sug = Math.max(1, Number(i.minimo || 0) - Number(i.saldo || 0));
+            return `<tr>
+              <td>
+                <strong>${esc(i.nome)}</strong>
+                ${Number(i.saldo || 0) <= 0 ? '<span class="badge danger" style="margin-left:6px">Em falta</span>' : ''}
+              </td>
+              <td>${i.saldo} ${esc(i.un)}</td>
+              <td>${i.minimo} ${esc(i.un)}</td>
+              <td><strong>${sug} ${esc(i.un)}</strong></td>
+              <td class="mono">R$ ${(sug * Number(i.custo || 0)).toFixed(2)}</td>
+              <td>${esc(i.fornecedor || '-')}</td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px">Nenhuma compra sugerida no momento.</td></tr>';
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    /* ---------- LEITURA EM VOZ FEMININA ---------- */
+    function falarFeminino(texto) {
+      if (!('speechSynthesis' in window) || !texto) return;
+      window.speechSynthesis.cancel();
+      const vozes = window.speechSynthesis.getVoices();
+      const vozPt = vozes.filter(v => v.lang.toLowerCase().includes('pt'));
+      const feminina =
+        vozPt.find(v => /francisca|vitória|vitoria|camila|luciana|maria|helena|female/i.test(v.name)) ||
+        vozPt[0] || null;
+
+      const frases = texto.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]*|.+$/g) || [texto];
+      frases.forEach(trecho => {
+        const fraseLimpa = trecho.trim();
+        if (!fraseLimpa) return;
+        const utter = new SpeechSynthesisUtterance(fraseLimpa);
+        utter.lang = 'pt-BR';
+        if (feminina) utter.voice = feminina;
+        utter.rate = 1.03;
+        utter.pitch = 1.08;
+        window.speechSynthesis.speak(utter);
+      });
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+    document.getElementById('btnPararVoz').addEventListener('click', () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    });
+
+    /* ---------- IMPORTAÇÃO (PLANILHAS, PDF E IMAGENS) ---------- */
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const docState = {
+      mode: null, fileName: '', rawFile: null, sheets: [], activeSheetIdx: 0,
+      dragStart: null, dragEnd: null, isDraggingCell: false,
+      pdfDoc: null, pdfPageNum: 1, pdfZoom: 1.5, pdfDragStart: null, pdfDragEnd: null, isDraggingPdf: false, pdfPageTexts: {},
+      imgNaturalW: 0, imgNaturalH: 0, imgZoom: 1.0, imgDragStart: null, imgDragEnd: null, isDraggingImg: false,
+      activeSelectionId: null, selections: [],
+    };
+
+    document.getElementById('newImgSelType').addEventListener('change', () => renderImgOverlay());
+    document.getElementById('btnExpandWorkspace').addEventListener('click', () => {
+      const ws = document.getElementById('importWorkspace');
+      const exp = ws.classList.toggle('expanded');
+      document.getElementById('btnExpandWorkspace').textContent = exp ? 'Restaurar divisão lateral' : 'Expandir área de trabalho';
+    });
+    document.getElementById('btnFullscreenViewer').addEventListener('click', () => {
+      const vp = document.getElementById('viewerPanel');
+      const fs = vp.classList.toggle('fullscreen-stage');
+      document.getElementById('btnFullscreenViewer').textContent = fs ? 'Sair da tela cheia' : 'Tela cheia no arquivo';
+    });
+    document.getElementById('btnClearCurrentDrag').addEventListener('click', () => {
+      docState.dragStart = null; docState.dragEnd = null;
+      docState.pdfDragStart = null; docState.pdfDragEnd = null;
+      docState.imgDragStart = null; docState.imgDragEnd = null;
+      if (docState.mode === 'sheet') updateSheetDragHighlight();
+      if (docState.mode === 'pdf') renderPdfPage();
+      if (docState.mode === 'image') renderImgOverlay();
+    });
+
+    document.getElementById('docFileInput').addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      docState.rawFile = file; docState.fileName = file.name;
+      docState.dragStart = null; docState.dragEnd = null;
+      docState.pdfDragStart = null; docState.pdfDragEnd = null;
+      docState.imgDragStart = null; docState.imgDragEnd = null;
+      docState.isDraggingCell = false; docState.isDraggingPdf = false; docState.isDraggingImg = false;
+      docState.activeSelectionId = null;
+
+      document.getElementById('sheetControls').style.display = 'none';
+      document.getElementById('pdfControls').style.display = 'none';
+      document.getElementById('imgControls').style.display = 'none';
+
+      const lower = file.name.toLowerCase();
+      if (/\.(xlsx|xls|xlsm|ods|csv)$/.test(lower)) {
+        docState.mode = 'sheet';
+        document.getElementById('docStatus').textContent = `Carregando planilha ${file.name}...`;
+        const buf = await file.arrayBuffer();
+        setTimeout(() => {
+          const wb = XLSX.read(buf, { type: 'array' });
+          docState.sheets = wb.SheetNames.map(name => ({
+            name,
+            rows: XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', blankrows: false }),
+          }));
+          docState.activeSheetIdx = 0;
+          document.getElementById('docStatus').textContent = `Planilha: ${file.name} (${docState.sheets.length} aba(s))`;
+          document.getElementById('sheetControls').style.display = 'block';
+          renderSheetTabs();
+          renderSheetGrid();
+        }, 0);
+      } else if (lower.endsWith('.pdf') || file.type === 'application/pdf') {
+        docState.mode = 'pdf';
+        if (!window.pdfjsLib) return;
+        const buf = await file.arrayBuffer();
+        docState.pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+        docState.pdfPageNum = 1; docState.pdfPageTexts = {};
+        document.getElementById('docStatus').textContent = `PDF: ${file.name} (${docState.pdfDoc.numPages} página(s))`;
+        document.getElementById('pdfControls').style.display = 'block';
+        await renderPdfPage();
+      } else if (file.type.startsWith('image/') || /\.(png|jpg|jpeg|webp)$/.test(lower)) {
+        docState.mode = 'image';
+        const imgEl = document.getElementById('imgPreviewEl');
+        const prevUrl = imgEl.src;
+        imgEl.onload = () => {
+          docState.imgNaturalW = imgEl.naturalWidth || 800;
+          docState.imgNaturalH = imgEl.naturalHeight || 600;
+          docState.imgZoom = 1.0;
+          applyImgZoom();
+          renderImgOverlay();
+        };
+        imgEl.src = URL.createObjectURL(file);
+        if (prevUrl && prevUrl.startsWith('blob:')) URL.revokeObjectURL(prevUrl);
+        document.getElementById('docStatus').textContent = `Imagem: ${file.name}`;
+        document.getElementById('imgControls').style.display = 'block';
+      }
+    });
+
+    function colLetter(n) {
+      let s = '';
+      while (n >= 0) { s = String.fromCharCode(65 + (n % 26)) + s; n = Math.floor(n / 26) - 1; }
+      return s;
+    }
+
+    function renderSheetTabs() {
+      const tabsEl = document.getElementById('sheetTabs');
+      tabsEl.innerHTML = docState.sheets.map((sh, i) => `
+        <button class="sheet-tab ${i === docState.activeSheetIdx ? 'active' : ''}" data-sidx="${i}">${esc(sh.name)}</button>
+      `).join('');
+      tabsEl.querySelectorAll('.sheet-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          docState.activeSheetIdx = Number(btn.dataset.sidx);
+          docState.dragStart = null; docState.dragEnd = null;
+          renderSheetTabs(); renderSheetGrid();
+        });
+      });
+    }
+
+    function getNormalizedCellRange() {
+      if (!docState.dragStart || !docState.dragEnd) return null;
+      return {
+        r1: Math.min(docState.dragStart.r, docState.dragEnd.r),
+        r2: Math.max(docState.dragStart.r, docState.dragEnd.r),
+        c1: Math.min(docState.dragStart.c, docState.dragEnd.c),
+        c2: Math.max(docState.dragStart.c, docState.dragEnd.c),
+      };
+    }
+
+    function updateSheetDragHighlight() {
+      const rng = getNormalizedCellRange();
+      const container = document.getElementById('sheetGridContainer');
+      container.querySelectorAll('td.data-cell.in-drag').forEach(el => el.classList.remove('in-drag'));
+      if (!rng) {
+        document.getElementById('dragRangeInfo').textContent = 'Arraste e solte sobre as células para confirmar.';
+        return;
+      }
+      for (let r = rng.r1; r <= rng.r2; r++) {
+        for (let c = rng.c1; c <= rng.c2; c++) {
+          const cell = container.querySelector(`td.data-cell[data-r="${r}"][data-c="${c}"]`);
+          if (cell) cell.classList.add('in-drag');
+        }
+      }
+      document.getElementById('dragRangeInfo').textContent = `${colLetter(rng.c1)}${rng.r1 + 1}:${colLetter(rng.c2)}${rng.r2 + 1}`;
+    }
+
+    function renderSheetGrid() {
+      const sh = docState.sheets[docState.activeSheetIdx];
+      const container = document.getElementById('sheetGridContainer');
+      if (!sh) { container.innerHTML = ''; return; }
+      const rows = sh.rows || [];
+      const maxCols = Math.max(1, ...rows.map(r => r.length));
+      const tbl = document.createElement('table');
+      tbl.className = 'cell-grid';
+
+      const thead = document.createElement('thead');
+      const hRow = document.createElement('tr');
+      const corner = document.createElement('th');
+      corner.className = 'corner'; corner.textContent = '#';
+      hRow.appendChild(corner);
+
+      for (let c = 0; c < maxCols; c++) {
+        const th = document.createElement('th');
+        th.className = 'col-hdr'; th.textContent = colLetter(c);
+        th.addEventListener('click', () => {
+          docState.dragStart = { r: 0, c }; docState.dragEnd = { r: Math.max(0, rows.length - 1), c };
+          updateSheetDragHighlight(); confirmCellSelection();
+        });
+        hRow.appendChild(th);
+      }
+      thead.appendChild(hRow); tbl.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      for (let r = 0; r < rows.length; r++) {
+        const tr = document.createElement('tr');
+        const rh = document.createElement('td');
+        rh.className = 'row-hdr'; rh.textContent = String(r + 1);
+        rh.addEventListener('click', () => {
+          docState.dragStart = { r, c: 0 }; docState.dragEnd = { r, c: Math.max(0, maxCols - 1) };
+          updateSheetDragHighlight(); confirmCellSelection();
+        });
+        tr.appendChild(rh);
+
+        for (let c = 0; c < maxCols; c++) {
+          const val = String((rows[r] && rows[r][c]) ?? '');
+          const td = document.createElement('td');
+          td.className = 'data-cell'; td.dataset.r = String(r); td.dataset.c = String(c); td.textContent = val;
+          td.addEventListener('mousedown', e => {
+            if (e.button !== 0) return;
+            docState.isDraggingCell = true; docState.dragStart = { r, c }; docState.dragEnd = { r, c };
+            updateSheetDragHighlight();
+          });
+          td.addEventListener('mouseenter', () => {
+            if (!docState.isDraggingCell) return;
+            docState.dragEnd = { r, c }; updateSheetDragHighlight();
+          });
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+      tbl.appendChild(tbody);
+      container.innerHTML = ''; container.appendChild(tbl);
+    }
+
+    function confirmCellSelection() {
+      const sh = docState.sheets[docState.activeSheetIdx];
+      const rng = getNormalizedCellRange();
+      if (!sh || !rng) return;
+      const lines = [];
+      for (let r = rng.r1; r <= rng.r2; r++) {
+        const rowVals = [];
+        for (let c = rng.c1; c <= rng.c2; c++) {
+          rowVals.push(String((sh.rows[r] && sh.rows[r][c]) ?? '').trim());
+        }
+        if (rowVals.some(v => v !== '')) lines.push(rowVals.join(' | '));
+      }
+      const tipo = document.getElementById('newSheetSelType').value;
+      addSelectionItem({
+        tipoSelecao: tipo,
+        origem: `${sh.name} (${colLetter(rng.c1)}${rng.r1 + 1}:${colLetter(rng.c2)}${rng.r2 + 1})`,
+        texto: lines.join('\n'),
+      });
+    }
+
+    document.getElementById('btnPdfPrev').addEventListener('click', async () => {
+      if (!docState.pdfDoc || docState.pdfPageNum <= 1) return;
+      docState.pdfPageNum--; docState.pdfDragStart = null; docState.pdfDragEnd = null; await renderPdfPage();
+    });
+    document.getElementById('btnPdfNext').addEventListener('click', async () => {
+      if (!docState.pdfDoc || docState.pdfPageNum >= docState.pdfDoc.numPages) return;
+      docState.pdfPageNum++; docState.pdfDragStart = null; docState.pdfDragEnd = null; await renderPdfPage();
+    });
+    document.getElementById('btnPdfZoomIn').addEventListener('click', async () => {
+      docState.pdfZoom = Math.min(3.2, +(docState.pdfZoom + 0.3).toFixed(1)); await renderPdfPage();
+    });
+    document.getElementById('btnPdfZoomOut').addEventListener('click', async () => {
+      docState.pdfZoom = Math.max(0.8, +(docState.pdfZoom - 0.3).toFixed(1)); await renderPdfPage();
+    });
+    document.getElementById('btnPdfZoomFit').addEventListener('click', async () => {
+      docState.pdfZoom = 2.0; await renderPdfPage();
+    });
+
+    async function renderPdfPage() {
+      if (!docState.pdfDoc) return;
+      document.getElementById('pdfPageInfo').textContent = `Página ${docState.pdfPageNum} / ${docState.pdfDoc.numPages}`;
+      document.getElementById('pdfZoomInfo').textContent = `${Math.round(docState.pdfZoom * 100)}%`;
+
+      const page = await docState.pdfDoc.getPage(docState.pdfPageNum);
+      const viewport = page.getViewport({ scale: docState.pdfZoom });
+      const stage = document.getElementById('pdfStage');
+      stage.innerHTML = '';
+
+      const box = document.createElement('div');
+      box.className = 'pdf-page-box';
+      box.style.width = viewport.width + 'px'; box.style.height = viewport.height + 'px';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width; canvas.height = viewport.height;
+      box.appendChild(canvas);
+
+      const selDiv = document.createElement('div');
+      selDiv.className = 'pdf-sel-box'; selDiv.style.display = 'none';
+      box.appendChild(selDiv);
+
+      stage.appendChild(box);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+      function updatePdfRect() {
+        if (!docState.pdfDragStart || !docState.pdfDragEnd) { selDiv.style.display = 'none'; return; }
+        const x1 = Math.min(docState.pdfDragStart.x, docState.pdfDragEnd.x);
+        const y1 = Math.min(docState.pdfDragStart.y, docState.pdfDragEnd.y);
+        const x2 = Math.max(docState.pdfDragStart.x, docState.pdfDragEnd.x);
+        const y2 = Math.max(docState.pdfDragStart.y, docState.pdfDragEnd.y);
+        selDiv.style.display = 'block';
+        selDiv.style.left = x1 + 'px'; selDiv.style.top = y1 + 'px';
+        selDiv.style.width = Math.max(2, x2 - x1) + 'px'; selDiv.style.height = Math.max(2, y2 - y1) + 'px';
+        selDiv.innerHTML = `<span class="pdf-sel-badge">Pág ${docState.pdfPageNum}</span>`;
+      }
+
+      box.addEventListener('mousedown', e => {
+        if (e.button !== 0) return;
+        const rect = box.getBoundingClientRect();
+        const pt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        docState.isDraggingPdf = true; docState.pdfDragStart = pt; docState.pdfDragEnd = pt;
+        updatePdfRect();
+      });
+      box.addEventListener('mousemove', e => {
+        if (!docState.isDraggingPdf) return;
+        const rect = box.getBoundingClientRect();
+        docState.pdfDragEnd = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        updatePdfRect();
+      });
+    }
+
+    async function confirmPdfSelection() {
+      if (!docState.pdfDragStart || !docState.pdfDragEnd || !docState.pdfDoc) return;
+      const x1 = Math.min(docState.pdfDragStart.x, docState.pdfDragEnd.x);
+      const y1 = Math.min(docState.pdfDragStart.y, docState.pdfDragEnd.y);
+      const x2 = Math.max(docState.pdfDragStart.x, docState.pdfDragEnd.x);
+      const y2 = Math.max(docState.pdfDragStart.y, docState.pdfDragEnd.y);
+      if (Math.hypot(x2 - x1, y2 - y1) < 6) return;
+
+      const page = await docState.pdfDoc.getPage(docState.pdfPageNum);
+      const viewport = page.getViewport({ scale: docState.pdfZoom });
+      const cropW = Math.max(10, Math.round(x2 - x1));
+      const cropH = Math.max(10, Math.round(y2 - y1));
+      const cropCanvas = document.createElement('canvas');
+      cropCanvas.width = cropW; cropCanvas.height = cropH;
+      const fullCanvas = document.querySelector('#pdfStage canvas');
+      let cropDataUrl = null;
+      if (fullCanvas) {
+        cropCanvas.getContext('2d').drawImage(fullCanvas, x1, y1, cropW, cropH, 0, 0, cropW, cropH);
+        cropDataUrl = cropCanvas.toDataURL('image/png');
+      }
+
+      if (!docState.pdfPageTexts[docState.pdfPageNum]) {
+        const tc = await page.getTextContent();
+        docState.pdfPageTexts[docState.pdfPageNum] = tc.items
+          .filter(it => it.str && it.str.trim())
+          .map(it => {
+            const [px, py] = viewport.convertToViewportPoint(it.transform[4], it.transform[5]);
+            return { str: it.str.trim(), x: px, y: py, w: it.width * docState.pdfZoom, h: Math.max(10, it.height * docState.pdfZoom) };
+          });
+      }
+
+      const items = (docState.pdfPageTexts[docState.pdfPageNum] || []).filter(it => {
+        const cx = it.x + it.w / 2; const cy = it.y - it.h / 2;
+        return cx >= x1 && cx <= x2 && cy >= y1 && cy <= y2;
+      });
+      items.sort((a, b) => a.y - b.y || a.x - b.x);
+      const lines = [];
+      for (const it of items) {
+        const last = lines[lines.length - 1];
+        if (last && Math.abs(last.y - it.y) < 12) last.parts.push(it.str);
+        else lines.push({ y: it.y, parts: [it.str] });
+      }
+
+      const tipo = document.getElementById('newPdfSelType').value;
+      addSelectionItem({
+        tipoSelecao: tipo,
+        origem: `${docState.fileName} — Pág ${docState.pdfPageNum} (${Math.round(x1)},${Math.round(y1)} ${cropW}×${cropH})`,
+        texto: lines.map(l => l.parts.join(' ')).join('\n'),
+        imagemDataUrl: cropDataUrl,
+        posicao: { page: docState.pdfPageNum, x: Math.round(x1), y: Math.round(y1), w: cropW, h: cropH },
+      });
+    }
+
+    function applyImgZoom() {
+      const imgEl = document.getElementById('imgPreviewEl');
+      const stageEl = document.getElementById('imgStage');
+      const w = Math.max(100, Math.round(docState.imgNaturalW * docState.imgZoom));
+      const h = Math.max(100, Math.round(docState.imgNaturalH * docState.imgZoom));
+      imgEl.style.width = w + 'px'; imgEl.style.height = h + 'px';
+      stageEl.style.width = w + 'px'; stageEl.style.height = h + 'px';
+      document.getElementById('imgZoomInfo').textContent = `${Math.round(docState.imgZoom * 100)}%`;
+    }
+    function setImgZoom(nextZoom) {
+      docState.imgZoom = Math.min(3.5, Math.max(0.35, +nextZoom.toFixed(2)));
+      docState.imgDragStart = null; docState.imgDragEnd = null;
+      applyImgZoom(); renderImgOverlay();
+    }
+    document.getElementById('btnImgZoomIn').addEventListener('click', () => setImgZoom(docState.imgZoom + 0.25));
+    document.getElementById('btnImgZoomOut').addEventListener('click', () => setImgZoom(docState.imgZoom - 0.25));
+    document.getElementById('btnImgZoomReset').addEventListener('click', () => setImgZoom(1.0));
+
+    function renderImgOverlay() {
+      const stage = document.getElementById('imgStage');
+      stage.querySelectorAll('.img-box-rect').forEach(el => el.remove());
+      const z = docState.imgZoom || 1;
+      const activeTipo = document.getElementById('newImgSelType')?.value || 'Insumos';
+      const activeCor = getTypeColor(activeTipo);
+
+      const imgSelections = docState.selections.filter(
+        s => s.posicao && typeof s.posicao.x === 'number' && !s.posicao.page && s.arquivoNome === docState.fileName
+      );
+      for (const s of imgSelections) {
+        const cor = getTypeColor(s.tipoSelecao);
+        const box = document.createElement('div');
+        box.className = `img-box-rect saved-box ${docState.activeSelectionId === s.id ? 'active-box' : ''}`;
+        box.style.setProperty('--box-color', cor);
+        box.style.left = Math.round(s.posicao.x * z) + 'px';
+        box.style.top = Math.round(s.posicao.y * z) + 'px';
+        box.style.width = Math.max(4, Math.round(s.posicao.w * z)) + 'px';
+        box.style.height = Math.max(4, Math.round(s.posicao.h * z)) + 'px';
+        box.innerHTML = `<span class="img-box-tag">#${s.num} · ${esc(s.tipoSelecao)}</span>`;
+        box.addEventListener('mousedown', e => {
+          e.stopPropagation(); docState.activeSelectionId = s.id;
+          renderImgOverlay(); renderSelections();
+        });
+        stage.appendChild(box);
+      }
+
+      if (!docState.imgDragStart || !docState.imgDragEnd) {
+        document.getElementById('imgDragInfo').textContent = 'Arraste e solte sobre a imagem para confirmar.';
+        return;
+      }
+      const x1 = Math.min(docState.imgDragStart.x, docState.imgDragEnd.x);
+      const y1 = Math.min(docState.imgDragStart.y, docState.imgDragEnd.y);
+      const w = Math.max(2, Math.abs(docState.imgDragEnd.x - docState.imgDragStart.x));
+      const h = Math.max(2, Math.abs(docState.imgDragEnd.y - docState.imgDragStart.y));
+
+      const draft = document.createElement('div');
+      draft.className = 'img-box-rect draft-box';
+      draft.style.setProperty('--box-color', activeCor);
+      draft.style.left = x1 + 'px'; draft.style.top = y1 + 'px';
+      draft.style.width = w + 'px'; draft.style.height = h + 'px';
+      draft.innerHTML = `<span class="img-box-tag">${esc(activeTipo)} · ${Math.round(w / z)}×${Math.round(h / z)}px</span>`;
+      stage.appendChild(draft);
+      document.getElementById('imgDragInfo').textContent = `${activeTipo}: x=${Math.round(x1 / z)}, y=${Math.round(y1 / z)} (${Math.round(w / z)}×${Math.round(h / z)}px)`;
+    }
+
+    const imgStageEl = document.getElementById('imgStage');
+    imgStageEl.addEventListener('mousedown', e => {
+      if (e.button !== 0 || docState.mode !== 'image' || e.target.closest('.img-box-rect.saved-box')) return;
+      const r = imgStageEl.getBoundingClientRect();
+      const pt = { x: Math.max(0, Math.min(r.width, e.clientX - r.left)), y: Math.max(0, Math.min(r.height, e.clientY - r.top)) };
+      docState.isDraggingImg = true; docState.imgDragStart = pt; docState.imgDragEnd = pt;
+      renderImgOverlay();
+    });
+    imgStageEl.addEventListener('mousemove', e => {
+      if (!docState.isDraggingImg || docState.mode !== 'image') return;
+      const r = imgStageEl.getBoundingClientRect();
+      docState.imgDragEnd = { x: Math.max(0, Math.min(r.width, e.clientX - r.left)), y: Math.max(0, Math.min(r.height, e.clientY - r.top)) };
+      renderImgOverlay();
+    });
+
+    function confirmImgSelection() {
+      if (!docState.imgDragStart || !docState.imgDragEnd) return;
+      const imgEl = document.getElementById('imgPreviewEl');
+      const rect = imgEl.getBoundingClientRect();
+      const scaleX = (imgEl.naturalWidth || docState.imgNaturalW) / Math.max(1, rect.width);
+      const scaleY = (imgEl.naturalHeight || docState.imgNaturalH) / Math.max(1, rect.height);
+
+      const rawX1 = Math.min(docState.imgDragStart.x, docState.imgDragEnd.x);
+      const rawY1 = Math.min(docState.imgDragStart.y, docState.imgDragEnd.y);
+      const rawX2 = Math.max(docState.imgDragStart.x, docState.imgDragEnd.x);
+      const rawY2 = Math.max(docState.imgDragStart.y, docState.imgDragEnd.y);
+
+      if (Math.hypot(rawX2 - rawX1, rawY2 - rawY1) < 6) {
+        docState.imgDragStart = null; docState.imgDragEnd = null; renderImgOverlay(); return;
+      }
+
+      const nx1 = Math.max(0, Math.round(rawX1 * scaleX));
+      const ny1 = Math.max(0, Math.round(rawY1 * scaleY));
+      const nw = Math.max(8, Math.round((rawX2 - rawX1) * scaleX));
+      const nh = Math.max(8, Math.round((rawY2 - rawY1) * scaleY));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = nw; canvas.height = nh;
+      canvas.getContext('2d').drawImage(imgEl, nx1, ny1, nw, nh, 0, 0, nw, nh);
+      const cropDataUrl = canvas.toDataURL('image/png');
+
+      docState.imgDragStart = null; docState.imgDragEnd = null;
+      const tipo = document.getElementById('newImgSelType').value;
+      addSelectionItem({
+        tipoSelecao: tipo,
+        arquivoNome: docState.fileName,
+        origem: `${docState.fileName} — x:${nx1}, y:${ny1} (${nw}×${nh}px)`,
+        texto: '',
+        imagemDataUrl: cropDataUrl,
+        posicao: { x: nx1, y: ny1, w: nw, h: nh, imgW: docState.imgNaturalW, imgH: docState.imgNaturalH },
+      });
+    }
+
+    window.addEventListener('mouseup', async () => {
+      if (docState.isDraggingCell) { docState.isDraggingCell = false; confirmCellSelection(); }
+      if (docState.isDraggingPdf) { docState.isDraggingPdf = false; await confirmPdfSelection(); }
+      if (docState.isDraggingImg) { docState.isDraggingImg = false; confirmImgSelection(); }
+    });
+
+    function addSelectionItem(item) {
+      const num = docState.selections.length + 1;
+      const newId = 'sel-' + Date.now() + '-' + num;
+      docState.selections.push({
+        id: newId, num,
+        tipoSelecao: item.tipoSelecao || 'Insumos',
+        arquivoNome: item.arquivoNome || docState.fileName || '',
+        origem: item.origem,
+        texto: item.texto || '',
+        observacao: '',
+        imagemDataUrl: item.imagemDataUrl || null,
+        posicao: item.posicao || null,
+        vinculos: [],
+      });
+      docState.activeSelectionId = newId;
+      renderSelections();
+      if (docState.mode === 'image') renderImgOverlay();
+    }
+
+    window.selectSelectionItem = selId => {
+      docState.activeSelectionId = selId; renderSelections();
+      if (docState.mode === 'image') renderImgOverlay();
+    };
+    window.changeSelectionType = (selId, novoTipo) => {
+      const sel = docState.selections.find(s => s.id === selId);
+      if (!sel) return;
+      sel.tipoSelecao = novoTipo; docState.activeSelectionId = selId;
+      renderSelections(); if (docState.mode === 'image') renderImgOverlay();
+    };
+    window.updateSelectionObs = (selId, obs) => {
+      const sel = docState.selections.find(s => s.id === selId);
+      if (sel) sel.observacao = obs;
+    };
+    window.toggleLink = (selId, targetId) => {
+      if (selId === targetId) return;
+      const sel = docState.selections.find(s => s.id === selId);
+      if (!sel) return;
+      const idx = sel.vinculos.indexOf(targetId);
+      if (idx >= 0) sel.vinculos.splice(idx, 1); else sel.vinculos.push(targetId);
+      renderSelections();
+    };
+    window.removeSelection = selId => {
+      docState.selections = docState.selections
+        .filter(s => s.id !== selId)
+        .map((s, i) => ({ ...s, num: i + 1, vinculos: s.vinculos.filter(v => v !== selId) }));
+      if (docState.activeSelectionId === selId) docState.activeSelectionId = null;
+      renderSelections(); if (docState.mode === 'image') renderImgOverlay();
+    };
+    document.getElementById('btnClearAllSelections').addEventListener('click', () => {
+      docState.selections = []; docState.activeSelectionId = null;
+      renderSelections(); if (docState.mode === 'image') renderImgOverlay();
+    });
+
+    function renderSelections() {
+      document.getElementById('selCount').textContent = docState.selections.length;
+      const listEl = document.getElementById('selectionsList');
+      if (!docState.selections.length) {
+        listEl.innerHTML = '<p style="font-size:12.5px;color:var(--muted);margin:8px 0">Arraste e solte sobre o arquivo para confirmar uma seleção.</p>';
+        return;
+      }
+      listEl.innerHTML = docState.selections.map(s => {
+        const cor = getTypeColor(s.tipoSelecao);
+        const others = docState.selections.filter(o => o.id !== s.id);
+        const optionsHtml = SELECTION_TYPES.map(t => `<option value="${esc(t.nome)}" ${s.tipoSelecao === t.nome ? 'selected' : ''}>${esc(t.nome)}</option>`).join('');
+        return `
+          <div class="sel-card ${docState.activeSelectionId === s.id ? 'highlighted-card' : ''}" style="--sel-color:${cor}" onclick="selectSelectionItem('${s.id}')">
+            <div class="sel-card-top">
+              <div>
+                <span class="sel-type-badge">${esc(s.tipoSelecao)}</span>
+                <strong style="margin-left:6px">#${s.num} • ${esc(s.origem)}</strong>
+              </div>
+              <button class="btn xs danger" onclick="event.stopPropagation(); removeSelection('${s.id}')">Remover</button>
+            </div>
+            <div class="sel-meta-grid" onclick="event.stopPropagation()">
+              <div>
+                <label>Tipo de seleção</label>
+                <select onchange="changeSelectionType('${s.id}', this.value)">${optionsHtml}</select>
+              </div>
+              <div>
+                <label>Vincular a seleções</label>
+                <div class="link-pills">
+                  ${others.length ? others.map(o => {
+                    const active = s.vinculos.includes(o.id);
+                    return `<button type="button" class="link-pill ${active ? 'active' : ''}" style="--sel-color:${getTypeColor(o.tipoSelecao)}" onclick="toggleLink('${s.id}','${o.id}')">${active ? '✓ ' : '+ '}#${o.num}</button>`;
+                  }).join('') : '<span style="font-size:11.5px;color:var(--muted)">Sem outras seleções</span>'}
+                </div>
+              </div>
+            </div>
+            ${s.imagemDataUrl ? `<div style="margin-bottom:8px"><img src="${s.imagemDataUrl}" alt="Recorte #${s.num}" style="max-width:100%;max-height:110px;border-radius:var(--radius-sm);border:1px solid var(--border)" /></div>` : ''}
+            ${s.texto ? `<div style="font-size:12px;color:var(--text-2);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 8px;margin-bottom:8px;white-space:pre-wrap">${esc(s.texto)}</div>` : ''}
+            <div onclick="event.stopPropagation()">
+              <label style="display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:3px">Observação desta seleção</label>
+              <input type="text" value="${esc(s.observacao)}" placeholder="Observação para esta seleção..." oninput="updateSelectionObs('${s.id}', this.value)" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function appendChatTo(logId, role, text) {
+      const el = document.createElement('div');
+      el.className = 'msg ' + role;
+      el.textContent = text;
+      const log = document.getElementById(logId);
+      log.appendChild(el);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function renderQuestionsTo(boxId, perguntas) {
+      const box = document.getElementById(boxId);
+      if (!perguntas || !perguntas.length) { box.innerHTML = ''; return; }
+      box.innerHTML = `
+        <div class="questions-box">
+          <strong>Pontos para confirmar:</strong>
+          <ul style="margin:6px 0 8px;padding-left:18px">${perguntas.map(q => `<li>${esc(q)}</li>`).join('')}</ul>
+          <button class="btn sm" onclick="document.getElementById('${boxId}').innerHTML=''">Ocultar</button>
+        </div>
+      `;
+    }
+
+    async function parseJsonSafe(response) {
+      const rawText = await response.text();
+      try {
+        return JSON.parse(rawText);
+      } catch {
+        throw new Error(`Resposta não-JSON (HTTP ${response.status}): ${rawText.slice(0, 140)}`);
+      }
+    }
+
+    /* ---------- ÁUDIO E CÂMERA DO ASSISTENTE ---------- */
+    let recordedAudioFile = null, capturedMediaFile = null, mediaRecorderRef = null;
+    let audioChunksRef = [], recSeconds = 0, recTimerInterval = null, cameraStreamRef = null;
+
+    function updateWaTimer() {
+      const mins = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+      const secs = String(recSeconds % 60).padStart(2, '0');
+      document.getElementById('waTimerLabel').textContent = `${mins}:${secs}`;
+    }
+
+    function setWaControlsState(mode) {
+      const micBtn = document.getElementById('btnWaMic');
+      const micText = document.getElementById('waMicText');
+      const pauseBtn = document.getElementById('btnWaPause');
+      const finishBtn = document.getElementById('btnWaFinish');
+      const discardBtn = document.getElementById('btnWaDiscard');
+      micBtn.classList.remove('recording', 'paused');
+      if (mode === 'idle') {
+        micText.textContent = 'Falar';
+        pauseBtn.style.display = 'none'; finishBtn.style.display = 'none'; discardBtn.style.display = 'none';
+      } else if (mode === 'recording') {
+        micBtn.classList.add('recording'); micText.textContent = 'Gravando';
+        pauseBtn.style.display = 'inline-flex'; pauseBtn.textContent = 'Pausar';
+        finishBtn.style.display = 'inline-flex'; discardBtn.style.display = 'inline-flex';
+      } else if (mode === 'paused') {
+        micBtn.classList.add('paused'); micText.textContent = 'Pausado';
+        pauseBtn.style.display = 'inline-flex'; pauseBtn.textContent = 'Retomar';
+        finishBtn.style.display = 'inline-flex'; discardBtn.style.display = 'inline-flex';
+      }
+    }
+
+    document.getElementById('btnWaMic').addEventListener('click', async () => {
+      if (mediaRecorderRef && mediaRecorderRef.state !== 'inactive') return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunksRef = []; recSeconds = 0; updateWaTimer();
+        const mr = new MediaRecorder(stream);
+        mediaRecorderRef = mr;
+        mr.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunksRef.push(e.data); };
+        mr.onstop = () => {
+          clearInterval(recTimerInterval);
+          stream.getTracks().forEach(t => t.stop());
+          if (audioChunksRef.length) {
+            const mime = mr.mimeType || 'audio/webm';
+            const ext = mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm';
+            const blob = new Blob(audioChunksRef, { type: mime });
+            recordedAudioFile = new File([blob], `audio-${Date.now()}.${ext}`, { type: mime });
+            document.getElementById('waAudioPlayer').src = URL.createObjectURL(recordedAudioFile);
+            document.getElementById('waAudioPreviewBox').style.display = 'flex';
+          }
+          mediaRecorderRef = null;
+          setWaControlsState('idle');
+        };
+        mr.start(250);
+        recTimerInterval = setInterval(() => {
+          if (mediaRecorderRef && mediaRecorderRef.state === 'recording') { recSeconds++; updateWaTimer(); }
+        }, 1000);
+        setWaControlsState('recording');
+      } catch (err) {
+        alert('Erro no microfone: ' + err.message);
+      }
+    });
+
+    document.getElementById('btnWaPause').addEventListener('click', () => {
+      if (!mediaRecorderRef) return;
+      if (mediaRecorderRef.state === 'recording') { mediaRecorderRef.pause(); setWaControlsState('paused'); }
+      else if (mediaRecorderRef.state === 'paused') { mediaRecorderRef.resume(); setWaControlsState('recording'); }
+    });
+    document.getElementById('btnWaFinish').addEventListener('click', () => {
+      if (mediaRecorderRef && mediaRecorderRef.state !== 'inactive') mediaRecorderRef.stop();
+    });
+    document.getElementById('btnWaDiscard').addEventListener('click', () => {
+      audioChunksRef = [];
+      if (mediaRecorderRef && mediaRecorderRef.state !== 'inactive') {
+        mediaRecorderRef.onstop = null; mediaRecorderRef.stop();
+        mediaRecorderRef.stream?.getTracks().forEach(t => t.stop());
+      }
+      clearInterval(recTimerInterval); mediaRecorderRef = null; recordedAudioFile = null; recSeconds = 0;
+      document.getElementById('waTimerLabel').textContent = '';
+      document.getElementById('waAudioPreviewBox').style.display = 'none';
+      setWaControlsState('idle');
+    });
+
+    document.getElementById('btnTranscribeNow').addEventListener('click', async () => {
+      if (!recordedAudioFile) return;
+      try {
+        const fd = new FormData();
+        fd.append('audio', recordedAudioFile);
+        fd.append('transcrever_apenas', '1');
+        const r = await fetch('/api/ia/interpretar', { method: 'POST', body: fd });
+        const d = await parseJsonSafe(r);
+        if (!r.ok) throw new Error(d.erro || 'Erro ao transcrever');
+        if (d.transcricao || d.resposta) {
+          const cur = document.getElementById('aiInstructionInput').value;
+          document.getElementById('aiInstructionInput').value = (cur ? cur + ' ' : '') + (d.transcricao || d.resposta);
+        }
+      } catch (err) {
+        alert('Falha ao transcrever: ' + err.message);
+      }
+    });
+
+    document.getElementById('btnChooseMedia').addEventListener('click', () => {
+      const camBtn = document.getElementById('btnOpenCameraModal');
+      const fileBtn = document.getElementById('btnPickFileModal');
+      const show = camBtn.style.display === 'none';
+      camBtn.style.display = show ? 'inline-flex' : 'none';
+      fileBtn.style.display = show ? 'inline-flex' : 'none';
+    });
+    document.getElementById('btnPickFileModal').addEventListener('click', () => {
+      document.getElementById('aiMediaFileInput').click();
+    });
+    document.getElementById('aiMediaFileInput').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      capturedMediaFile = f;
+      document.getElementById('mediaStatusLabel').textContent = `Arquivo: ${f.name}`;
+    });
+
+    async function stopCameraStream() {
+      if (cameraStreamRef) { cameraStreamRef.getTracks().forEach(t => t.stop()); cameraStreamRef = null; }
+      document.getElementById('cameraCaptureBox').style.display = 'none';
+    }
+    document.getElementById('btnOpenCameraModal').addEventListener('click', async () => {
+      try {
+        cameraStreamRef = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        document.getElementById('aiCameraVideo').srcObject = cameraStreamRef;
+        document.getElementById('cameraCaptureBox').style.display = 'block';
+      } catch (err) {
+        alert('Não foi possível abrir a câmera: ' + err.message);
+      }
+    });
+    document.getElementById('btnCloseCamera').addEventListener('click', stopCameraStream);
+    document.getElementById('btnSnapCameraPhoto').addEventListener('click', () => {
+      const video = document.getElementById('aiCameraVideo');
+      const canvas = document.getElementById('aiCameraCanvas');
+      if (!video.videoWidth || !video.videoHeight) return;
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        capturedMediaFile = new File([blob], `camera-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        document.getElementById('mediaStatusLabel').textContent = `Foto: ${capturedMediaFile.name}`;
+        stopCameraStream();
+      }, 'image/jpeg', 0.92);
+    });
+
+    document.getElementById('btnClearPainelChat').addEventListener('click', () => {
+      document.getElementById('painelChatLog').innerHTML = '';
+      document.getElementById('painelQuestionsContainer').innerHTML = '';
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    });
+
+    document.getElementById('btnRunPainelAi').addEventListener('click', async () => {
+      const inputEl = document.getElementById('aiInstructionInput');
+      const instrucao = inputEl.value.trim();
+      const modeRadio = document.querySelector('input[name="audioSendMode"]:checked')?.value || 'audio';
+      if (!instrucao && !recordedAudioFile && !capturedMediaFile) return;
+
+      const fd = new FormData();
+      fd.append('texto', instrucao);
+      fd.append('contexto', JSON.stringify({
+        insumos: state.insumos.map(i => `${i.nome}|${i.un}|${i.saldo}|${i.custo}`),
+        produtos: state.receitas.map(r => `${r.nome}|R$${r.preco}`),
+      }));
+      if (recordedAudioFile) { fd.append('audio', recordedAudioFile); fd.append('modo_audio', modeRadio); }
+      if (capturedMediaFile) { fd.append('arquivo', capturedMediaFile); }
+
+      const resumoUser = [
+        instrucao,
+        recordedAudioFile ? `[Áudio (${modeRadio === 'transcribe' ? 'transcrever' : 'direto'})]` : '',
+        capturedMediaFile ? `[${capturedMediaFile.name}]` : '',
+      ].filter(Boolean).join(' • ');
+      appendChatTo('painelChatLog', 'user', resumoUser);
+
+      try {
+        const r = await fetch('/api/ia/interpretar', { method: 'POST', body: fd });
+        const d = await parseJsonSafe(r);
+        if (!r.ok) throw new Error(d.erro || 'Erro na requisição');
+        const respostaTexto = d.resposta || '(Sem resposta)';
+        appendChatTo('painelChatLog', 'bot', respostaTexto);
+        renderQuestionsTo('painelQuestionsContainer', d.perguntas || []);
+        if (Array.isArray(d.acoes) && d.acoes.length) aplicarAcoes(d.acoes);
+        if (document.getElementById('chkAutoVozFeminina')?.checked && d.resposta) falarFeminino(d.resposta);
+
+        inputEl.value = ''; recordedAudioFile = null; capturedMediaFile = null; recSeconds = 0;
+        document.getElementById('waTimerLabel').textContent = '';
+        document.getElementById('waAudioPreviewBox').style.display = 'none';
+        document.getElementById('mediaStatusLabel').textContent = '';
+        document.getElementById('aiMediaFileInput').value = '';
+      } catch (err) {
+        appendChatTo('painelChatLog', 'bot', 'Erro: ' + err.message);
+      }
+    });
+
+    document.getElementById('btnClearSelChat').addEventListener('click', () => {
+      document.getElementById('selChatLog').innerHTML = '';
+      document.getElementById('selQuestionsContainer').innerHTML = '';
+    });
+
+    function dataUrlToFile(dataUrl, filename) {
+      const arr = dataUrl.split(',');
+      const mime = arr[0].match(/:(.*?);/)?.[1] || 'image/png';
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) u8arr[n] = bstr.charCodeAt(n);
+      return new File([u8arr], filename, { type: mime });
+    }
+
+    document.getElementById('btnSendSelectionsAi').addEventListener('click', async () => {
+      if (!docState.selections.length && !document.getElementById('selObsInput').value.trim()) return;
+      const obsGeral = document.getElementById('selObsInput').value.trim();
+
+      const metaSelecoes = docState.selections.map(s => ({
+        selecao: `#${s.num}`,
+        tipo_selecao: s.tipoSelecao,
+        origem: s.origem,
+        posicao: s.posicao,
+        observacao: s.observacao,
+        vinculada_a: s.vinculos.map(vid => {
+          const target = docState.selections.find(x => x.id === vid);
+          return target ? `#${target.num} (${target.tipoSelecao})` : null;
+        }).filter(Boolean),
+        texto_referencia: s.texto || undefined,
+      }));
+
+      const textoMsg = [
+        obsGeral,
+        'Interprete as seleções abaixo considerando posições, tipos, observações e vínculos:',
+        JSON.stringify(metaSelecoes, null, 2),
+      ].filter(Boolean).join('\n\n');
+
+      appendChatTo('selChatLog', 'user', obsGeral || `Enviar ${docState.selections.length} seleção(ões) para IA`);
+
+      const fd = new FormData();
+      fd.append('texto', textoMsg);
+      fd.append('contexto', JSON.stringify({
+        insumos: state.insumos.map(i => `${i.nome}|${i.un}|${i.saldo}|${i.custo}`),
+        produtos: state.receitas.map(r => `${r.nome}|R$${r.preco}`),
+      }));
+
+      docState.selections.forEach(s => {
+        if (s.imagemDataUrl) fd.append('imagens_selecoes', dataUrlToFile(s.imagemDataUrl, `selecao-${s.num}.png`));
+      });
+      if (docState.mode === 'image' && docState.rawFile) fd.append('arquivo', docState.rawFile);
+
+      try {
+        const r = await fetch('/api/ia/interpretar', { method: 'POST', body: fd });
+        const d = await parseJsonSafe(r);
+        if (!r.ok) throw new Error(d.erro || 'Erro na requisição');
+        appendChatTo('selChatLog', 'bot', d.resposta || '(Sem resposta)');
+        renderQuestionsTo('selQuestionsContainer', d.perguntas || []);
+        if (Array.isArray(d.acoes) && d.acoes.length) aplicarAcoes(d.acoes);
+      } catch (err) {
+        appendChatTo('selChatLog', 'bot', 'Erro: ' + err.message);
+      }
+    });
+
+    function aplicarAcoes(acoes) {
+      for (const a of acoes) {
+        if (a.acao === 'entrada_estoque' && a.insumo) {
+          const qtd = Number(a.qtd || 0);
+          const found = state.insumos.find(i => i.nome.toLowerCase() === String(a.insumo).toLowerCase());
+          if (found) {
+            found.saldo = Number(found.saldo || 0) + qtd;
+            if (a.custo != null) found.custo = Number(a.custo);
+          } else {
+            state.insumos.push({
+              id: 'ins-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              nome: String(a.insumo),
+              saldo: qtd,
+              un: a.un || 'un',
+              custo: Number(a.custo || 0),
+              minimo: 0,
+              fornecedor: '',
+            });
+          }
+        } else if (a.acao === 'saida_estoque' && a.insumo) {
+          const found = state.insumos.find(i => i.nome.toLowerCase() === String(a.insumo).toLowerCase());
+          if (found) found.saldo = Math.max(0, Number(found.saldo || 0) - Number(a.qtd || 0));
+        } else if (a.acao === 'ajustar_estoque' && a.insumo) {
+          const found = state.insumos.find(i => i.nome.toLowerCase() === String(a.insumo).toLowerCase());
+          if (found) found.saldo = Math.max(0, Number(a.qtd || 0));
+        } else if (a.acao === 'caixa_movimento') {
+          state.caixa.push({
+            id: 'cx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+            data: new Date().toISOString(),
+            tipo: a.tipo || 'entrada',
+            categoria: a.categoria || 'Assistente IA',
+            desc: a.desc || 'Movimento registrado via IA',
+            forma: a.forma || 'pix',
+            origem: 'Assistente IA',
+            obs: '',
+            valor: Number(a.valor || 0),
+          });
+        } else if (a.acao === 'venda' && a.produto) {
+          const qtd = Number(a.qtd || 1);
+          const prod = state.receitas.find(r => r.nome.toLowerCase() === String(a.produto).toLowerCase());
+          if (prod) {
+            for (const comp of (prod.insumos || [])) {
+              const ins = state.insumos.find(i => i.nome.toLowerCase() === comp.nome.toLowerCase());
+              if (ins) ins.saldo = Math.max(0, Number(ins.saldo || 0) - Number(comp.qtd || 0) * qtd);
+            }
+            state.caixa.push({
+              id: 'cx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+              data: new Date().toISOString(),
+              tipo: 'venda',
+              categoria: 'Vendas',
+              desc: `Venda: ${qtd}x ${prod.nome}`,
+              forma: a.forma || 'pix',
+              origem: 'Assistente IA',
+              obs: '',
+              valor: Number(prod.preco || 0) * qtd,
+            });
+          }
+        } else if (a.acao === 'atualizar_insumo' && a.insumo) {
+          const found = state.insumos.find(i => i.nome.toLowerCase() === String(a.insumo).toLowerCase());
+          if (found) {
+            if (a.custo != null) found.custo = Number(a.custo);
+            if (a.minimo != null) found.minimo = Number(a.minimo);
+            if (a.fornecedor != null) found.fornecedor = String(a.fornecedor);
+            if (a.un) found.un = String(a.un);
+            if (a.categoria) found.categoria = String(a.categoria);
+            if (a.observacao) found.obs = String(a.observacao);
+            if (a.novo_nome) found.nome = String(a.novo_nome);
+          }
+        }
+      }
+      saveState();
+    }
+
+    document.getElementById('btnSyncBrendi').addEventListener('click', async () => {
+      const out = document.getElementById('brendiResult');
+      out.textContent = 'Sincronizando...';
+      try {
+        const r = await fetch('/api/externa/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        const d = await parseJsonSafe(r);
+        out.textContent = JSON.stringify(d, null, 2);
+      } catch (err) {
+        out.textContent = 'Erro: ' + err.message;
+      }
+    });
+
+    populateTypeSelects();
+    applyTheme();
+    renderSelections();
+    renderAll();
+  </script>
+</body>
+</html>
