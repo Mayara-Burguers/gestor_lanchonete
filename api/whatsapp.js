@@ -1,7 +1,6 @@
 const { supabase } = require('../lib/supabase');
 
 module.exports = async function handler(req, res) {
-  // Permite apenas POST
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, erro: 'Método não permitido. Use POST.' });
   }
@@ -19,7 +18,6 @@ module.exports = async function handler(req, res) {
       return res.status(500).json({ ok: false, erro: 'GROQ_API_KEY não configurada no servidor.' });
     }
 
-    // 1. Pede para a Groq extrair a intenção e os dados da mensagem
     const hoje = new Date().toISOString().split('T')[0];
     const promptSistema = `Você é o Nexo, assistente inteligente de estoque e caixa de uma lanchonete.
 Data de hoje: ${hoje}.
@@ -61,7 +59,6 @@ Analise a mensagem do usuário e responda APENAS com um JSON válido (sem markdo
     const conteudo = groqData.choices?.[0]?.message?.content || '{}';
     const dados = JSON.parse(conteudo);
 
-    // 2. Executa a ação no Supabase conforme a interpretação
     if (dados.acao === 'entrada_estoque' || dados.acao === 'saida_estoque') {
       const nomeItem = (dados.item || '').trim().toLowerCase();
       const qtd = Number(dados.quantidade) || 0;
@@ -102,7 +99,6 @@ Analise a mensagem do usuário e responda APENAS com um JSON válido (sem markdo
           if (erroInsert) throw erroInsert;
         }
 
-        // Registra no histórico de movimentações
         await supabase.from('movimentacoes').insert({
           tipo: dados.acao,
           descricao: `${dados.acao === 'entrada_estoque' ? 'Entrada' : 'Saída'}: ${qtd} ${dados.unidade || 'un'} de ${nomeItem}`,
